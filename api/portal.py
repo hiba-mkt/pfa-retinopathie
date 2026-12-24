@@ -4,14 +4,15 @@ ni les commentaires internes)."""
 import hashlib
 import hmac
 import secrets
+import shutil
 import sqlite3
 import time
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from api.clinic import FAILS, FILES, SESSION_HOURS, _hash, current_doctor, db, now
+from api.clinic import FAILS, FILES, SESSION_HOURS, _exam_brief, _hash, create_exam, current_doctor, db, now
 
 router = APIRouter(prefix="/api")
 COOKIE = "pfa_patient"
@@ -174,6 +175,13 @@ def record(a=Depends(ready_patient)):
         exams = c.execute("SELECT e.id, e.exam_date, e.eye, e.status, e.final_detected, e.final_grade, e.reviewed_at, d.name AS reviewed_by "
                           "FROM exams e LEFT JOIN doctors d ON d.id = e.reviewed_by WHERE e.patient_id = ? "
                           "ORDER BY e.exam_date DESC, e.id DESC", (a["patient_id"],)).fetchall()
+    with db() as c:      # messages du médecin : commentaire de validation et commentaires de l'examen
+        notes = c.execute("SELECT m.exam_id, m.text, m.created_at, d.name AS doctor FROM ("
+                          "SELECT exam_id, doctor_id, comment AS text, created_at FROM reviews WHERE comment != '' "
+                          "UNION ALL SELECT exam_id, doctor_id, text, created_at FROM comments) m "
+                          "JOIN doctors d ON d.id = m.doctor_id JOIN exams e ON e.id = m.exam_id "
+                          "WHERE e.patient_id = ? AND e.status != 'pending' ORDER BY m.created_at", (a["patient_id"],)).fetchall()
+    exams = [dict(e, messages=[dict(n) for n in notes if n["exam_id"] == e["id"]]) for e in exams]
     return dict(patient=dict(p), waiting=sum(e["status"] == "pending" for e in exams),
                 exams=[dict(e, final_detected=bool(e["final_detected"])) for e in exams if e["status"] != "pending"])
 
@@ -186,3 +194,40 @@ def image(eid: int, a=Depends(ready_patient)):
     if not found:
         raise HTTPException(404, "Image introuvable.")
     return FileResponse(found[0], headers={"Cache-Control": "no-store"})
+
+
+# ------------------------------------------------------------------ suivi personnel : le patient ajoute et compare ses images
+# Ces résultats viennent de l'IA tant qu'aucun médecin ne les a validés : l'interface le signale toujours.
+@router.get("/portal/timeline")
+def timeline(a=Depends(ready_patient)):
+    with db() as c:
+        rows = c.execute("SELECT * FROM exams WHERE patient_id = ? ORDER BY exam_date, id", (a["patient_id"],)).fetchall()
+    return [dict(_exam_brief(r), mine=r["created_by"] is None) for r in rows]
+
+
+@router.post("/portal/timeline")
+async def add_exam(file: UploadFile = File(...), eye: str = Form("Non précisé"), exam_date: str = Form(""), a=Depends(ready_patient)):
+    exam = await create_exam(a["patient_id"], file, eye, exam_date, {"id": None})     # même analyse que côté médecin
+    return dict(id=exam["id"])
+
+
+@router.get("/portal/timeline/{eid}/image")
+def timeline_image(eid: int, a=Depends(ready_patient)):
+    with db() as c:
+        ok = c.execute("SELECT 1 FROM exams WHERE id = ? AND patient_id = ?", (eid, a["patient_id"])).fetchone()
+    found = list((FILES / str(eid)).glob("original.*")) if ok else []
+    if not found:
+        raise HTTPException(404, "Image introuvable.")
+    return FileResponse(found[0], headers={"Cache-Control": "no-store"})
+
+
+@router.delete("/portal/timeline/{eid}")
+def delete_exam(eid: int, a=Depends(ready_patient)):
+    """Le patient ne supprime que ses propres ajouts, et pas après la validation d'un médecin."""
+    with db() as c:
+        done = c.execute("DELETE FROM exams WHERE id = ? AND patient_id = ? AND created_by IS NULL AND status = 'pending'",
+                         (eid, a["patient_id"])).rowcount
+    if not done:
+        raise HTTPException(404, "Examen introuvable ou déjà validé.")
+    shutil.rmtree(FILES / str(eid), ignore_errors=True)
+    return dict(ok=True)

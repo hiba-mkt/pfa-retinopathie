@@ -1,6 +1,7 @@
 import { useState } from "react";
 import DoctorSpace from "./Doctor.jsx";
 import PatientSpace from "./Patient.jsx";
+import "./theme.css";
 import Chatbot from "./Chatbot.jsx";
 
 export default function App() {
@@ -12,6 +13,7 @@ export default function App() {
   return (
     <>
       <nav className="mainnav screen-only" aria-label="Navigation principale">
+        <span className="logo"><i />Rétinopathie diabétique<small>Aide au dépistage par IA</small></span>
         <button className={page === "patient" ? "active" : ""} onClick={() => go("patient")}>Espace patient</button>
         <button className={page === "doctor" ? "active" : ""} onClick={() => go("doctor")}>Espace médecin</button>
       </nav>

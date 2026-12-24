@@ -41,24 +41,36 @@ function ExamList({ exams, selected, onOpen, action, empty }) {
 // 1. Tableau de bord
 function Dashboard({ patients, exams, onExam, go }) {
   const pending = exams.filter((e) => e.status === "pending");
-  const stats = [["Patients", patients.length, "patients"], ["Examens", exams.length, "exams"], ["À valider", pending.length, "exams"],
-    ["Rétinopathies retenues ou suspectées", exams.filter((e) => finalOf(e).detected).length, "exams"]];
+  const reviewed = exams.length - pending.length;
+  const rate = exams.length ? Math.round((reviewed / exams.length) * 100) : 0;
+  const severe = pending.filter((e) => e.ai_grade >= 3).length;
   const counts = GRADES.map((_, i) => exams.filter((e) => finalOf(e).grade === i).length);
   const max = Math.max(1, ...counts);
+  const kpis = [["Patients suivis", patients.length, "patients", "#1d6a85"], ["Examens réalisés", exams.length, "exams", "#4b5fa8"],
+    ["En attente de validation", pending.length, "exams", "#d9962b"], ["Sévères à vérifier", severe, "exams", "#c2503c"]];
   return (
     <>
-      <Head title="Tableau de bord" text="Vue générale des patients et des examens." />
-      <div className="stats">{stats.map(([label, n, to]) => <button key={label} onClick={() => go(to)}><b>{n}</b>{label}</button>)}</div>
-      <div className="evo">
-        <h3 className="sec">Examens par degré</h3>
-        {GRADES.map((g, i) => (
-          <div className="stage-row" key={g.name}><span>{i} · {i ? g.name : "Aucune"}</span><div className="bar"><i style={{ width: `${(counts[i] / max) * 100}%`, background: g.color }} /></div><b>{counts[i]}</b></div>
-        ))}
-        <p className="muted small">Résultat du médecin s'il existe, sinon résultat de l'IA. Les examens sans degré ne sont pas comptés.</p>
+      <Head title="Tableau de bord" text={new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}>
+        <button className="primary auto" onClick={() => go("exams")}>Nouvel examen</button>
+      </Head>
+      <div className="kpis">{kpis.map(([label, n, to, color]) => <button key={label} style={{ "--k": color }} onClick={() => go(to)}><span>{label}</span><b>{n}</b></button>)}</div>
+      <div className="dash">
+        <div className="card">
+          <h3>Répartition par degré</h3>
+          <div className="columns">
+            {GRADES.map((g, i) => <div key={g.name}><b>{counts[i]}</b><i style={{ height: `${(counts[i] / max) * 120 + 4}px`, background: g.color }} /><span>{i} · {i ? g.name : "Aucune"}</span></div>)}
+          </div>
+        </div>
+        <div className="card center">
+          <h3>Validation médicale</h3>
+          <div className="donut" style={{ background: `conic-gradient(var(--clear) ${rate}%, #e4ecef 0)` }}><span>{rate} %</span></div>
+          <p className="muted small">{reviewed} examen(s) vérifié(s) sur {exams.length}</p>
+        </div>
       </div>
-      <h3 className="sec">À valider en priorité</h3>
-      {/* degré incertain d'abord (à vérifier), puis du plus grave au moins grave */}
-      <ExamList exams={[...pending].sort((a, b) => (b.ai_grade ?? 3.5) - (a.ai_grade ?? 3.5)).slice(0, 5)} onOpen={onExam} action="Examiner" empty="Aucun examen en attente de validation." />
+      <div className="card">
+        <h3>File de validation prioritaire</h3>
+        <ExamList exams={[...pending].sort((a, b) => (b.ai_grade ?? 3.5) - (a.ai_grade ?? 3.5)).slice(0, 5)} onOpen={onExam} action="Examiner" empty="Aucun examen en attente de validation." />
+      </div>
     </>
   );
 }

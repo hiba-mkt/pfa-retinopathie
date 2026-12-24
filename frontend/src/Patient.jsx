@@ -3,6 +3,7 @@ import { GRADES, api } from "./shared.js";
 import { dFr } from "./Doctor.jsx";
 import { buildReport, downloadReport } from "./report.js";
 import Quick from "./Quick.jsx";
+import PatientEvolution, { AddImage, CSS } from "./PatientEvolution.jsx";
 
 const post = (path, body) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
 
@@ -75,12 +76,46 @@ function NewPassword({ onDone, onLogout }) {
   );
 }
 
+// Demandes envoyées au médecin : envoi d'une image et état de chaque examen
+function Requests({ onLogout, onSent }) {
+  const [list, setList] = useState([]);
+  const [err, setErr] = useState(null);
+  const load = () => api("/portal/timeline").then((x) => { setList([...x].reverse()); setErr(null); }).catch((e) => (e.status === 401 ? onLogout() : setErr(e.message)));
+  useEffect(() => {
+    load();
+    const t = setInterval(load, 20000);   // la décision du médecin apparaît sans recharger la page
+    return () => clearInterval(t);
+  }, []);
+  const state = { pending: "En attente du médecin", validated: "Validé", corrected: "Corrigé par le médecin" };
+  return (
+    <div className="card">
+      <style>{CSS}</style>
+      <h3>Demander l'avis du médecin</h3>
+      <p className="muted small">1. Envoyez votre image. 2. Le médecin l'examine. 3. Son avis et le compte rendu apparaissent sur cette page.</p>
+      <AddImage label="Envoyer au médecin" onAdded={() => { load(); onSent(); }} />
+      {err && <p className="error" role="alert">{err}</p>}
+      {list.length > 0 && <ul className="my-imgs">{list.map((e) => <li key={e.id}><span>{dFr(e.exam_date)}, {e.eye}</span><span className={`state ${e.status}`}>{state[e.status]}</span></li>)}</ul>}
+      <p className="muted small">En cas de baisse soudaine de la vue ou de douleur, consultez sans attendre cette réponse.</p>
+    </div>
+  );
+}
+
+function Messages({ list }) {
+  if (!list?.length) return null;
+  return <div className="msg">{list.map((m, i) => <p key={i}><b>{m.doctor} :</b> {m.text}</p>)}</div>;
+}
+
 function Record({ onLogout }) {
   const [data, setData] = useState(null);
   const [err, setErr] = useState(null);
   const [report, setReport] = useState(null);
   const fail = (e) => (e.status === 401 ? onLogout() : setErr(e.message));
-  useEffect(() => { api("/portal/record").then(setData).catch(fail); }, []);
+  const load = () => api("/portal/record").then(setData).catch(fail);
+  useEffect(() => {
+    load();
+    const t = setInterval(load, 20000);
+    return () => clearInterval(t);
+  }, []);
   if (err) return <p className="error doc-msg">{err}</p>;
   if (!data) return <p className="muted doc-msg">Chargement…</p>;
   const { patient: p, exams, waiting } = data;
@@ -88,7 +123,7 @@ function Record({ onLogout }) {
   const verdict = (e) => (e.final_detected ? "Signes de rétinopathie" : "Pas de signe de rétinopathie");
   const open = async (e) => {
     try {
-      setReport({ id: e.id, name: `compte-rendu_${e.exam_date}.html`, html: await buildReport({ ...e, patient: p, reviews: [], comments: [], ai: {} }, true) });
+      setReport({ id: e.id, name: `compte-rendu_${e.exam_date}.html`, html: await buildReport({ ...e, patient: p, reviews: [], comments: e.messages.map((m) => ({ doctor: m.doctor, created_at: m.created_at, text: m.text })), ai: {} }, true) });
     } catch (x) { fail(x); }
   };
   return (
@@ -100,14 +135,16 @@ function Record({ onLogout }) {
         </div>
         <button onClick={onLogout}>Se déconnecter</button>
       </header>
+      <Requests onLogout={onLogout} onSent={load} />
       {waiting > 0 && <p className="notice">{waiting} examen(s) en attente de validation par votre médecin.</p>}
       {last ? (
         <div className="p-last" style={{ borderColor: last.final_grade != null ? GRADES[last.final_grade].color : "var(--accent)" }}>
           <p className="muted">Dernier résultat validé, examen du {dFr(last.exam_date)} ({last.eye})</p>
           <h3>{verdict(last)}{last.final_grade ? ` : forme ${GRADES[last.final_grade].name.toLowerCase()}` : ""}</h3>
           <p>{last.final_grade != null ? GRADES[last.final_grade].advice : last.final_detected ? "Un avis ophtalmologique est recommandé." : GRADES[0].advice}</p>
+          <Messages list={last.messages} />
         </div>
-      ) : <p className="empty-state">Aucun résultat disponible pour le moment.</p>}
+      ) : <p className="empty-state">Aucun avis du médecin pour le moment.</p>}
       {exams.length > 0 && <h3 className="sec">Mes examens</h3>}
       <div className="p-cards">
         {exams.map((e) => (
@@ -117,6 +154,7 @@ function Record({ onLogout }) {
               <b>{dFr(e.exam_date)}, {e.eye}</b>
               <p>{verdict(e)}{e.final_grade != null ? `, degré ${e.final_grade} / 4` : ""}</p>
               <p className="muted small">Vérifié par {e.reviewed_by}</p>
+              <Messages list={e.messages} />
               <button className="secondary" onClick={() => open(e)}>Voir le compte rendu</button>
             </div>
           </article>
@@ -152,7 +190,8 @@ export default function PatientSpace({ onContext }) {
       <div className="p-bar screen-only">
         <div className="tabs-l">
           <button className={tab === "analyse" ? "active" : ""} onClick={() => setTab("analyse")}>Analyse</button>
-          <button className={tab === "record" ? "active" : ""} onClick={() => setTab("record")}>Mes résultats validés</button>
+          <button className={tab === "record" ? "active" : ""} onClick={() => setTab("record")}>Avis du médecin</button>
+          <button className={tab === "evolution" ? "active" : ""} onClick={() => setTab("evolution")}>Mon évolution</button>
         </div>
         <span>{status.user.username} <button className="link" onClick={logout}>Se déconnecter</button></span>
       </div>
@@ -161,6 +200,7 @@ export default function PatientSpace({ onContext }) {
         <p className="p-warn screen-only">Le résultat de cette analyse n'est pas vérifié par un médecin : ce n'est pas un diagnostic.</p>
         <Quick onContext={onContext} />
       </div>
+      {tab === "evolution" && <div className="screen-only"><PatientEvolution onLogout={logout} /></div>}
       {tab === "record" && <div className="screen-only"><Record onLogout={logout} /></div>}
     </>
   );

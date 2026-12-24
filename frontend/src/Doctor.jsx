@@ -272,7 +272,7 @@ export function ReviewForm({ exam, onDone }) {
           </select>
         </label>
       </div>
-      <label>Commentaire {same ? "(facultatif)" : "(obligatoire pour une correction)"}
+      <label>Message au patient {same ? "(facultatif)" : "(obligatoire pour une correction)"}
         <textarea rows="2" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Justification, conduite à tenir…" />
       </label>
       {incoherent && <p className="error">Détection et degré incohérents (degré 0 = pas de rétinopathie).</p>}
@@ -282,6 +282,30 @@ export function ReviewForm({ exam, onDone }) {
         <button className="secondary" disabled={busy || same || incoherent || !comment.trim()} onClick={() => send("correct")}>Enregistrer la correction</button>
       </div>
       <p className="muted small">Chaque validation ou correction est conservée dans l'historique de l'examen.</p>
+    </div>
+  );
+}
+
+// Résultat IA : verdict, score face au seuil, échelle de gravité et étape de validation
+function AiResult({ ai, s, status }) {
+  const grade = s.probs && !s.discordant ? s.idx : null;
+  const steps = [["Image reçue", true], ["Analyse IA", true], ["Validation médicale", status !== "pending"]];
+  return (
+    <div className="ai">
+      <ol className="steps">{steps.map(([l, ok]) => <li key={l} className={ok ? "ok" : ""}>{l}</li>)}</ol>
+      <div className={`verdict ${ai.dr_detected ? "pos" : "neg"}`}>
+        <small>Proposition de l'IA</small>
+        <b>{ai.dr_detected ? "Signes de rétinopathie détectés" : "Pas de rétinopathie détectée"}</b>
+      </div>
+      <p className="row"><span>Score du modèle</span><b>{pct(ai.probability)}</b></p>
+      <div className="gauge"><i style={{ width: `${ai.probability * 100}%` }} /><em style={{ left: `${ai.threshold * 100}%` }} /></div>
+      <p className="muted small">Le repère noir indique le seuil de décision ({pct(ai.threshold, 0)}).</p>
+      {s.probs && (
+        <>
+          <p className="row"><span>Degré estimé · fiabilité {s.conf}</span><b>{grade == null ? "Modèles discordants" : `${grade} · ${GRADES[grade].name}`}</b></p>
+          <div className="scale">{GRADES.map((g, i) => <div key={g.name} className={i === grade ? "on" : ""} style={{ "--g": g.color }}><b>{i}</b><span>{(ai.stage.probs[i].p * 100).toFixed(0)} %</span></div>)}</div>
+        </>
+      )}
     </div>
   );
 }
@@ -334,20 +358,7 @@ export function ExamDetail({ id, onChanged, onContext, onUnauthorized }) {
           {kind !== "zones" && <p className="muted small">« Image d'origine » : fichier envoyé, sans traitement. Les cartes montrent ce qui influence le modèle, pas une preuve de lésion.</p>}
         </div>
         <div>
-          <h3>Résultat de l'IA</h3>
-          <p><b>{ai.dr_detected ? "Signes de rétinopathie détectés" : "Pas de rétinopathie détectée"}</b> · score {pct(ai.probability)} (seuil {pct(ai.threshold, 0)})</p>
-          {s.probs && (
-            <>
-              <p>Degré estimé : <b>{s.discordant ? "non déterminé (modèles discordants)" : `${s.idx} · ${GRADES[s.idx].name}`}</b> · fiabilité {s.conf}</p>
-              <div className="stages">
-                {ai.stage.probs.map((p, i) => (
-                  <div className={`stage-row ${i === s.idx ? "top" : ""}`} key={p.label}>
-                    <span>{p.label}</span><div className="bar"><i style={{ width: `${p.p * 100}%`, background: GRADES[i].color }} /></div><b>{(p.p * 100).toFixed(0)} %</b>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
+          <AiResult ai={ai} s={s} status={data.status} />
           {ai.quality.warnings.length > 0 && <ul className="warnings">{ai.quality.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
           {data.status !== "pending" && (
             <div className="final">
@@ -360,7 +371,7 @@ export function ExamDetail({ id, onChanged, onContext, onUnauthorized }) {
       </div>
       <div className="exam-bottom">
         <div>
-          <h3>Commentaires médicaux</h3>
+          <h3>Commentaires (visibles par le patient)</h3>
           {data.comments.length === 0 && <p className="muted small">Aucun commentaire.</p>}
           <ul className="thread">{data.comments.map((c) => <li key={c.id}><b>{c.doctor}</b> <small>{dtFr(c.created_at)}</small><p>{c.text}</p></li>)}</ul>
           <form onSubmit={addComment} className="comment-form">

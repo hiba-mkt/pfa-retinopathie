@@ -20,7 +20,7 @@ export async function buildReport(e, forPatient = false) {
   const grade = (g) => (g == null ? "non précisé" : `${g} / 4 · ${GRADES[g].name}`);
   const row = (k, v) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`;
   const fig = (src, label) => (src ? `<figure><img src="${src}" alt="${label}"><figcaption>${label}</figcaption></figure>` : "");
-  const notes = forPatient ? [] : [...e.reviews.filter((r) => r.comment).map((r) => ({ d: r.doctor, t: r.created_at, x: r.comment })),
+  const notes = [...e.reviews.filter((r) => r.comment).map((r) => ({ d: r.doctor, t: r.created_at, x: r.comment })),
     ...e.comments.map((c) => ({ d: c.doctor, t: c.created_at, x: c.text }))].sort((a, b) => a.t.localeCompare(b.t));
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Compte rendu ${esc(p.code)} ${esc(e.exam_date)}</title><style>
 body{font:14px/1.5 system-ui,sans-serif;color:#000;background:#fff;max-width:760px;margin:0 auto;padding:24px}
