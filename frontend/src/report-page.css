@@ -1,0 +1,51 @@
+.rp { max-width:880px; margin:0 auto; padding:16px; color:#16213e; }
+.rp-bar { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; margin-bottom:14px; }
+.rp-bar span { display:flex; flex-wrap:wrap; gap:10px; }
+.rp-bar button { border-radius:999px; padding:10px 18px; font-weight:600; cursor:pointer; border:1px solid #0f9f9a; background:#fff; color:#0b7370; }
+.rp-bar button.rp-main { background:#1c1e54; border-color:#1c1e54; color:#fff; }
+.rp-doc { background:#f5f8fb; border:1px solid #e3e9f2; border-radius:18px; overflow:hidden; }
+.rp-doc > header { background:#1c1e54; color:#fff; padding:26px 28px; border-bottom:5px solid #14b8b0; }
+.rp-doc > header h1 { margin:4px 0; font-size:1.5rem; color:#fff; }
+.rp-doc > header p { margin:0; color:#bfeeea; font-size:.88rem; }
+.rp-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:18px; }
+.rp-card { background:#fff; border:1px solid #e3e9f2; border-radius:14px; padding:18px; break-inside:avoid; min-width:0; }
+.rp-card.wide { grid-column:1 / -1; }
+.rp-card h2 { margin:0 0 12px; font-size:.95rem; color:#1c1e54; border-left:4px solid #14b8b0; padding-left:10px; }
+.rp-card p { margin:0 0 6px; line-height:1.6; }
+.rp-card img { display:block; max-width:100%; max-height:420px; margin:0 auto; border-radius:10px; }
+.rp dl { margin:0; display:grid; gap:8px; }
+.rp dl div { display:flex; justify-content:space-between; gap:12px; }
+.rp dt { color:#64748b; }
+.rp dd { margin:0; font-weight:600; text-align:right; overflow-wrap:anywhere; }
+.rp-verdict { font-size:1.15rem; font-weight:700; color:#1c1e54; }
+.rp-small { font-size:.82rem; color:#64748b; }
+.rp-scale { display:flex; gap:6px; list-style:none; margin:0 0 10px; padding:0; }
+.rp-scale li { flex:1; text-align:center; padding:8px 0; border:1px solid #d5deea; border-radius:8px; }
+.rp-scale li.on { color:#fff; font-weight:700; }
+.rp blockquote { margin:0 0 10px; padding:10px 14px; background:#effbfa; border-radius:10px; }
+.rp blockquote footer { font-size:.8rem; color:#64748b; }
+.rp-foot { text-align:center; font-size:.78rem; color:#64748b; margin:0; padding:0 18px 16px; }
+@media (max-width:640px) { .rp-grid { grid-template-columns:1fr; padding:10px; } .rp-bar span, .rp-bar button { width:100%; } }
+@media print {
+  @page { margin:10mm; }
+  body:has(.rp) *:not(:has(.rp)):not(.rp):not(.rp *) { display:none !important; }
+  html body :has(.rp) { display:block !important; margin:0 !important; padding:0 !important; background:#fff !important; }
+  .rp { padding:0; max-width:none; }
+  .rp-bar { display:none !important; }
+  .rp * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+}
+.rp-sign { display:grid; justify-items:end; padding:0 24px 14px; font-size:.85rem; color:#64748b; }
+.rp-sign b { color:#1c1e54; font-size:1rem; }
+
+/* Style document hospitalier */
+.rp-doc { background:#fff; border-radius:4px; box-shadow:0 8px 30px rgba(28,30,84,.1); }
+.rp-doc > header { background:#fff; color:#1c1e54; margin:0 26px; padding:24px 0 14px; border-bottom:3px solid #1c1e54; }
+.rp-doc > header h1 { color:#1c1e54; }
+.rp-doc > header p { color:#0b7370; }
+.rp-grid { gap:18px; padding:20px 26px; }
+.rp-card { border:0; border-radius:0; padding:0; }
+.rp-card h2 { background:#f4f7fb; border-left-color:#1c1e54; padding:7px 10px; font-size:.78rem; text-transform:uppercase; letter-spacing:.04em; }
+.rp dl { gap:0; }
+.rp dl div { border-bottom:1px solid #e3e9f2; padding:7px 2px; }
+.rp-scale li { border-radius:2px; }
+.rp blockquote { background:none; border-left:3px solid #e3e9f2; border-radius:0; }

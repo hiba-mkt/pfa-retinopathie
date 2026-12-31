@@ -41,6 +41,8 @@ export function adviceFor(a) {
 
 // Appel de l'API (même origine : le cookie de session est envoyé automatiquement)
 export async function api(path, opts = {}) {
+  // connexion ou déconnexion : l'assistant efface la conversation affichée
+  if (/(login|logout|register|setup)/.test(path)) window.dispatchEvent(new Event("pfa-session"));
   const r = await fetch(`/api${path}`, opts);
   let data = null;
   try { data = await r.json(); } catch { /* réponse sans corps */ }

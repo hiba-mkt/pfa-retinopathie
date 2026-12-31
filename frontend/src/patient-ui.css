@@ -1,0 +1,111 @@
+/* Espace patient : blanc, bleu marine, turquoise ; violet pour l'action */
+html body #root .app { --navy:#16255a; --teal:#0f8f8a; color:var(--navy); }
+html body #root .app :is(.side,.viewer) { border:1px solid #e1e8f0; border-radius:14px; box-shadow:0 2px 10px rgba(22,37,90,.06); padding:20px; animation:pui .25s ease-out; }
+html body #root .app :is(.side,.viewer) h2 { font-size:1.05rem; color:var(--navy); }
+html body #root .app .drop { min-height:130px; border:1.5px dashed #9fd6d3; border-radius:12px; background:#f7fcfc; }
+html body #root .app .drop p { font-size:.88rem; }
+html body #root .app .drop img { max-height:190px; object-fit:contain; }
+html body #root .app button.primary { border-radius:10px; padding:11px; }
+html body #root .app .tabs { border-radius:10px; }
+html body #root .app .tabs button { border-radius:7px; font-size:.8rem; }
+html body #root .app .tabs button.active:not(:disabled) { background:var(--navy); color:#fff; }
+html body #root .app .viewer .screen:has(.empty) { min-height:300px; border:1px solid #e1e8f0; border-radius:12px; background:#f5f9fb; }
+html body #root .app .viewer .screen .empty { color:#64748b; font-size:.9rem; text-align:center; }
+html body #root .app .viewer .screen .waiting { max-width:100%; max-height:420px; object-fit:contain; margin:auto; display:block; }
+html body #root .app .thumbs-list { border:0; padding:0; margin:0; }
+html body #root .app .thumbs-list ul { list-style:none; margin:0; padding:0; display:grid; gap:8px; max-height:240px; overflow:auto; }
+html body #root .app .thumbs-list li { display:grid; grid-template-columns:48px minmax(0,1fr) auto auto; gap:10px; align-items:center; padding:6px; border:1px solid #e1e8f0; border-radius:10px; font-size:.8rem; }
+html body #root .app .thumbs-list img { width:48px; height:48px; object-fit:cover; border-radius:6px; }
+html body #root .app .thumbs-list span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html body #root .app .thumbs-list :is(label,button) { cursor:pointer; background:none; border:0; padding:4px; font:inherit; color:#5b3df5; }
+html body #root .app .thumbs-list button { color:#b3342a; }
+html body #root .app .thumbs-list input { position:absolute; opacity:0; width:1px; height:1px; }
+html body #root .app .thumbs-list label:focus-within { outline:2px solid #5b3df5; border-radius:4px; }
+html body #root .app .busy { display:flex; align-items:center; justify-content:center; gap:8px; font-size:.85rem; color:var(--teal); }
+html body #root .app .busy i { width:16px; height:16px; border:2px solid #bfe7e5; border-top-color:var(--teal); border-radius:50%; animation:spin .8s linear infinite; }
+@keyframes pui { from { opacity:0; transform:translateY(6px); } }
+@keyframes spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { html body #root .app * { animation:none !important; } }
+
+/* Finition « logiciel médical » */
+body:has(#root > div[style*="block"] .app) { background:#f4f7fa; }
+html body #root .app { max-width:1180px; margin:0 auto; padding:0 16px 96px; }
+html body #root :has(> .app) .p-warn { max-width:1148px; box-sizing:border-box; margin:0 auto 12px; padding:7px 14px; font-size:.8rem; border-radius:8px; }
+html body #root .app .layout { grid-template-columns:minmax(290px,360px) minmax(0,1fr); gap:14px; margin:0; padding:0; max-width:none; }
+html body #root .app :is(.side,.viewer) { padding:0 18px 18px; border-radius:12px; box-shadow:0 1px 3px rgba(22,37,90,.07); gap:12px; }
+html body #root .app .side > h2:first-of-type, html body #root .app .viewer-bar { margin:0 -18px 4px; padding:12px 18px; border-bottom:1px solid #e1e8f0; }
+html body #root .app :is(.side,.viewer) h2 { font-size:.82rem; text-transform:uppercase; letter-spacing:.05em; }
+html body #root .app label { font-size:.76rem; }
+html body #root .app :is(select,input[type="text"],input[type="date"]) { padding:7px 10px; font-size:.86rem; border-radius:8px; }
+html body #root .app .drop { min-height:0; padding:18px 12px; }
+html body #root .app .drop:not(:has(img))::before { width:34px; height:34px; font-size:1rem; background:#e3f5f4; color:var(--teal); }
+html body #root .app .drop p { font-size:.8rem; line-height:1.5; margin:6px 0 0; }
+html body #root .app .muted { font-size:.76rem; margin:0; text-align:center; }
+html body #root .app button.primary { font-size:.88rem; padding:10px; border-radius:8px; }
+html body #root .app .viewer-bar { justify-content:space-between; }
+html body #root .app .viewer-bar .tabs { flex-wrap:nowrap; max-width:100%; overflow-x:auto; background:#f4f7fa; border:0; padding:3px; margin:0; }
+html body #root .app .tabs button { white-space:nowrap; padding:6px 10px; font-size:.76rem; }
+html body #root .app .tabs button:disabled { background:transparent; color:#9aa6b8; }
+html body #root .app .viewer .screen:has(.empty) { min-height:0; height:clamp(220px, calc(100vh - 330px), 400px); border-style:dashed; background:#fafcfd; }
+html body #root .app .viewer .screen .empty { max-width:none; padding:0 16px; font-size:.84rem; }
+@media (max-width:900px) { html body #root .app .layout { grid-template-columns:1fr; } }
+html body #root .app .side:not(:has(> h2)) { padding-top:16px; }
+
+/* ===== Refonte : marine #142B45, turquoise #159B91, gris #F4F7FA ===== */
+html body #root > nav.mainnav { max-width:none; padding:6px max(16px,calc((100% - 1200px)/2)); margin:0; background:#fff; border-bottom:1px solid #e3eaf1; }
+html body #root > nav .logo { font-size:.95rem; font-weight:600; color:#142B45; }
+html body #root > nav .logo i { width:30px; height:30px; border-radius:8px; background:#142B45 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8'%3E%3Cpath d='M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center / 20px no-repeat; box-shadow:none; }
+html body #root > nav .logo i::before, html body #root > nav .logo i::after { display:none; }
+html body #root > nav .logo small { font-size:.68rem; }
+html body #root > nav button { font-size:.8rem; padding:6px 12px; border-radius:6px; background:transparent; color:#64748b; }
+html body #root > nav button.active { background:#eef7f6; color:#0f7a72; }
+body:has(#root > div[style*="block"] .app) { background:#F4F7FA; }
+html body #root .app { --navy:#142B45; --teal:#159B91; max-width:1232px; }
+html body #root :has(> .app) .p-warn { display:flex; align-items:center; gap:8px; max-width:1200px; background:#eef7f6; border:1px solid #cfe9e6; color:#35595a; font-size:.76rem; }
+html body #root :has(> .app) .p-warn::before { content:""; width:15px; height:15px; flex:none; margin:0; border-radius:0; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23159B91' stroke-width='1.8'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 8h.01'/%3E%3C/svg%3E") center / contain no-repeat; }
+html body #root .app .layout { grid-template-columns:300px minmax(0,1fr); }
+html body #root .app :is(.side,.viewer) { border-color:#e3eaf1; box-shadow:0 1px 2px rgba(20,43,69,.05); border-radius:10px; }
+html body #root .app .side:has(.result) { grid-column:auto; }
+html body #root .app .layout:has(.result) { grid-template-columns:minmax(330px,420px) minmax(0,1fr); }
+html body #root .app .drop { border:1px dashed #a9cfcc; background:#fbfdfd; border-radius:8px; }
+html body #root .app .drop:hover, html body #root .app .drop.drag { border-color:#159B91; background:#f0faf9; }
+html body #root .app .drop:not(:has(img))::before { content:""; border-radius:8px; background:#eef7f6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23159B91' stroke-width='1.8'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 8h.01'/%3E%3C/svg%3E") center / 0 no-repeat; -webkit-mask:none; }
+html body #root .app .drop:not(:has(img))::after { content:""; position:absolute; width:18px; height:18px; top:27px; left:calc(50% - 9px); background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23159B91' stroke-width='1.8'%3E%3Cpath d='M12 16V4M7 9l5-5 5 5M5 20h14'/%3E%3C/svg%3E") center / contain no-repeat; }
+html body #root .app .drop { position:relative; }
+html body #root .app button.primary:not(:disabled) { background:#142B45; border-color:#142B45; box-shadow:none; }
+html body #root .app button.primary:disabled { background:#e8edf3; border-color:#e8edf3; color:#8291a5; }
+/* avant l'analyse, les onglets indisponibles ne sont pas montrés */
+html body #root .app .viewer .tabs:has(button:disabled) { display:none; }
+html body #root .app .viewer .tabs { background:transparent; padding:0; gap:2px; }
+html body #root .app .viewer .tabs button { border-radius:0; background:transparent; color:#64748b; border-bottom:2px solid transparent; }
+html body #root .app .viewer .tabs button.active:not(:disabled) { background:transparent; color:#142B45; border-bottom-color:#159B91; }
+html body #root .app .viewer .screen { border-radius:8px; }
+html body #root .app .viewer .screen:has(.empty) { height:clamp(240px, calc(100vh - 290px), 460px); background:#F4F7FA; border:1px solid #e3eaf1; }
+@media (max-width:900px) { html body #root .app .layout, html body #root .app .layout:has(.result) { grid-template-columns:1fr; } html body #root .app .viewer .tabs { overflow-x:auto; } }
+
+/* ===== Administration ===== */
+body:has(#root > div[style*="block"] .admin) { background:#F4F7FA; }
+html body #root .admin-profile { max-width:1200px; margin:10px auto 0; padding:0 16px; }
+html body #root .admin { max-width:1200px; margin:10px auto; padding:0 16px 90px; color:#142B45; }
+html body #root .admin.admin-tabs { display:flex; gap:4px; padding-bottom:0; margin-bottom:0; border-bottom:1px solid #e3eaf1; }
+html body #root .admin .card { border:1px solid #e3eaf1; border-radius:12px; box-shadow:0 1px 2px rgba(20,43,69,.05); padding:18px; gap:14px; }
+html body #root :is(.admin,.admin-profile) :is(button.primary,button.secondary) { width:auto; flex:none; padding:7px 13px; font-size:.79rem; font-weight:600; border-radius:8px; box-shadow:none; }
+html body #root :is(.admin,.admin-profile) button.primary { background:#142B45; border:1px solid #142B45; color:#fff; }
+html body #root :is(.admin,.admin-profile) button.secondary { background:#fff; border:1px solid #d5dfea; color:#142B45; }
+html body #root :is(.admin,.admin-profile) button.secondary:hover { border-color:#159B91; }
+/* onglets : soulignés plutôt que de gros boutons */
+html body #root .admin.admin-tabs button { background:transparent; color:#64748b; border:0; border-bottom:2px solid transparent; border-radius:0; }
+html body #root .admin.admin-tabs button.primary { color:#142B45; border-bottom-color:#159B91; }
+html body #root .admin .admin-head h2 { font-size:1.2rem; font-weight:600; }
+html body #root .admin .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; }
+html body #root .admin .kpis > * { display:flex; flex-direction:row-reverse; justify-content:flex-end; align-items:baseline; gap:10px; min-height:0; padding:12px 14px; background:#fff; border:1px solid #e3eaf1; border-left:3px solid var(--k,#159B91); border-radius:10px; box-shadow:none; }
+html body #root .admin .kpis > *::before { display:none; }
+html body #root .admin .kpis b { font-size:1.5rem; font-weight:700; line-height:1.1; }
+html body #root .admin .kpis span { font-size:.76rem; color:#64748b; }
+html body #root .admin input:not([type="checkbox"]):not([type="file"]), html body #root .admin :is(select,textarea) { box-sizing:border-box; width:100%; padding:8px 11px; border:1px solid #d5dfea; border-radius:8px; font:400 .83rem inherit; background:#fff; outline-offset:0; }
+html body #root .admin :is(input,select,textarea):focus { border-color:#159B91; outline:2px solid #bfe7e3; }
+html body #root .admin .tablewrap { border:1px solid #e3eaf1; border-radius:10px; overflow:auto; box-shadow:none; }
+html body #root .admin table { width:100%; border-collapse:collapse; font-size:.8rem; }
+html body #root .admin th { padding:8px 12px; background:#F4F7FA; font-size:.66rem; text-align:left; }
+html body #root .admin td { padding:9px 12px; border-bottom:1px solid #edf1f5; }
+html body #root .admin tbody tr:hover { background:#f8fbfc; }

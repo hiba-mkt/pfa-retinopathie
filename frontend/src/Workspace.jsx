@@ -1,10 +1,21 @@
+import DashboardPro, { NavIcon } from "./DashboardPro.jsx";
+import DoctorRdvPage from "./DoctorRdvPage.jsx";
+import Waitlist from "./Waitlist.jsx";
+import Profile from "./Profile.tsx";
+import RecordsView from "./RecordsView.tsx";
+import Referrals, { useReferrals } from "./Referrals.jsx";
+import Signature from "./Signature.jsx";
+import { DoctorRdv } from "./Appointments.jsx";
+﻿import Access from "./Access.jsx";
+import Validation from "./Validation.jsx";
 import { useEffect, useState } from "react";
 import { GRADES, pct, api } from "./shared.js";
-import { NewPatientForm, NewExamForm, ExamDetail, StatusBadge, Evolution, ExamTable, CompareExams, finalOf, dFr, gradeLabel } from "./Doctor.jsx";
+import { NewPatientForm, StatusBadge, Evolution, ExamTable, CompareExams, finalOf, dFr, gradeLabel } from "./Doctor.jsx";
+import MedicalFile from "./MedicalFile.jsx";
 import { buildReport, downloadReport } from "./report.js";
 
-const SECTIONS = [["dashboard", "Tableau de bord"], ["patients", "Gestion des patients"], ["records", "Dossiers médicaux"],
-  ["exams", "Examens et validation"], ["reports", "Comptes rendus"]];
+const SECTIONS = [["access", "Accès aux dossiers"], ["referrals", "Demandes de patients"], ["dashboard", "Tableau de bord"], ["patients", "Gestion des patients"], ["records", "Dossiers médicaux"],
+  ["exams", "Examens et validation"], ["reports", "Comptes rendus"], ["rdv", "Rendez-vous"], ["signature", "Ma signature"]];
 
 const matches = (q, ...values) => values.some((v) => (v || "").toLowerCase().includes(q.trim().toLowerCase()));
 const who = (x) => `${x.code}${x.name ? ` · ${x.name}` : ""}`;
@@ -111,104 +122,20 @@ function PatientAccess({ pid, fail }) {
   const [password, setPassword] = useState(null);
   useEffect(() => { api(`/patients/${pid}/access`).then(setAccess).catch(fail); }, [pid]);
   const create = async () => {
-    if (access.username && !window.confirm("Réinitialiser le mot de passe de ce patient ?")) return;
     try { const r = await api(`/patients/${pid}/access`, { method: "POST" }); setAccess({ username: r.username }); setPassword(r.password); } catch (e) { fail(e); }
-  };
-  const remove = async () => {
-    if (!window.confirm("Retirer l'accès de ce patient à son espace ?")) return;
-    try { await api(`/patients/${pid}/access`, { method: "DELETE" }); setAccess({ username: null }); setPassword(null); } catch (e) { fail(e); }
   };
   if (!access) return null;
   return (
     <div className="access">
       <b>Espace patient</b>
       <span>{access.username ? `Accès actif. Identifiant : ${access.username}` : "Aucun accès créé."}</span>
-      <button className="secondary auto" onClick={create}>{access.username ? "Réinitialiser le mot de passe" : "Créer l'accès"}</button>
-      {access.username && <button className="link danger" onClick={remove}>Retirer l'accès</button>}
+      {!access.username && <button className="secondary auto" onClick={create}>Créer l'accès</button>}
       {password && <p>Mot de passe provisoire : <code>{password}</code>. Notez-le et remettez-le au patient : il ne sera plus affiché.</p>}
     </div>
   );
 }
 
 // 3. Dossiers médicaux
-function Records({ patients, patientId, setPatientId, version, onExam, onNewExam, onDeleted, fail }) {
-  const [detail, setDetail] = useState(null);
-  useEffect(() => {
-    setDetail(null);
-    let live = true;
-    if (patientId) api(`/patients/${patientId}`).then((d) => live && setDetail(d)).catch(fail);
-    return () => { live = false; };
-  }, [patientId, version]);
-  const p = detail?.patient, exams = detail?.exams || [];
-  const remove = async () => {
-    if (!window.confirm(`Supprimer le patient ${p.code} et ses ${exams.length} examen(s), images comprises ? Cette action est définitive.`)) return;
-    try { await api(`/patients/${p.id}`, { method: "DELETE" }); onDeleted(); } catch (e) { fail(e); }
-  };
-  return (
-    <>
-      <Head title="Dossiers médicaux" text="Consulter les informations et les historiques." />
-      <label className="pick">Patient
-        <select value={patientId || ""} onChange={(e) => setPatientId(Number(e.target.value) || null)}>
-          <option value="">Choisir un patient</option>
-          {patients.map((x) => <option key={x.id} value={x.id}>{who(x)}</option>)}
-        </select>
-      </label>
-      {p && (
-        <>
-          <Head title={who(p)} text={`Dossier créé le ${dFr(p.created_at)}`}><button className="link danger" onClick={remove}>Supprimer le patient</button></Head>
-          <dl className="infos">
-            {[["Année de naissance", p.birth_year || "–"], ["Diabète", p.diabetes || "Non précisé"], ["Examens", exams.length],
-              ["Dernier score IA", exams.length ? pct(exams[exams.length - 1].ai_probability) : "–"]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
-          </dl>
-          <PatientAccess key={p.id} pid={p.id} fail={fail} />
-          <button className="secondary auto" onClick={() => onNewExam(p.id)}>Ajouter un examen</button>
-          {exams.length === 0 ? <p className="empty-state">Aucun examen dans ce dossier.</p> : (
-            <>
-              <h3 className="sec">Historique et évolution</h3>
-              <Evolution exams={exams} />
-              <ExamTable exams={exams} onOpen={(id) => onExam({ id, patient_id: p.id })} />
-              {exams.length >= 2 && (<><h3 className="sec">Comparer deux dates</h3><CompareExams key={`${p.id}-${exams.length}`} exams={exams} /></>)}
-            </>
-          )}
-        </>
-      )}
-    </>
-  );
-}
-
-// 4. Examens et validation
-function Validation({ patients, exams, examId, setExamId, patientId, setPatientId, refresh, onContext, expired, fail }) {
-  const [filter, setFilter] = useState("pending");
-  const list = exams.filter((e) => filter === "all" || (filter === "pending" ? e.status === "pending" : e.status !== "pending"));
-  const patient = patients.find((p) => p.id === patientId);
-  const remove = async () => {
-    if (!window.confirm("Supprimer cet examen et ses images ? Cette action est définitive.")) return;
-    try { await api(`/exams/${examId}`, { method: "DELETE" }); setExamId(null); refresh(); } catch (e) { fail(e); }
-  };
-  return (
-    <>
-      <Head title="Examens et validation" text="Examiner les images et valider les résultats de l'IA." />
-      <label className="pick">Nouvel examen pour
-        <select value={patientId || ""} onChange={(e) => setPatientId(Number(e.target.value) || null)}>
-          <option value="">Choisir un patient</option>
-          {patients.map((x) => <option key={x.id} value={x.id}>{who(x)}</option>)}
-        </select>
-      </label>
-      {patient && <NewExamForm key={patient.id} patient={patient} onCreated={(ex) => { refresh(); setExamId(ex.id); }} />}
-      <div className="tabs-l">
-        {[["pending", "À valider"], ["done", "Validés ou corrigés"], ["all", "Tous"]].map(([k, l]) => <button key={k} className={filter === k ? "active" : ""} onClick={() => setFilter(k)}>{l}</button>)}
-      </div>
-      <ExamList exams={list} selected={examId} onOpen={(e) => setExamId(e.id)} action="Examiner" empty="Aucun examen dans cette liste." />
-      {examId && (
-        <>
-          <div className="sec-row"><h3 className="sec">{(() => { const e = exams.find((x) => x.id === examId); return e ? who(e) : "Examen sélectionné"; })()}</h3><button className="link danger" onClick={remove}>Supprimer l'examen</button></div>
-          <ExamDetail key={examId} id={examId} onChanged={refresh} onContext={onContext} onUnauthorized={expired} />
-        </>
-      )}
-    </>
-  );
-}
-
 // 5. Comptes rendus
 function Reports({ exams, fail }) {
   const [q, setQ] = useState("");
@@ -233,10 +160,10 @@ function Reports({ exams, fail }) {
         <>
           <div className="actions">
             <button className="primary auto" onClick={print}>Imprimer ou enregistrer en PDF</button>
-            <button className="secondary auto" onClick={() => downloadReport(report.html, report.name)}>Télécharger (HTML)</button>
+            <button className="secondary auto" onClick={() => downloadReport(report.html, report.name)}>Télécharger (PDF)</button>
             <button className="link" onClick={() => setReport(null)}>Fermer</button>
           </div>
-          <iframe id="report-frame" className="report-frame" title="Aperçu du compte rendu" srcDoc={report.html} />
+          <iframe id="report-frame" className="report-frame" onLoad={(e) => { const f = e.currentTarget; f.style.height = "0px"; f.style.height = `${f.contentDocument.documentElement.scrollHeight + 4}px`; }} title="Aperçu du compte rendu" srcDoc={report.html} />
         </>
       )}
     </>
@@ -245,16 +172,19 @@ function Reports({ exams, fail }) {
 
 export default function Workspace({ user, onLogout, onContext }) {
   const [section, setSection] = useState("dashboard");
+  const [referrals, reloadReferrals] = useReferrals();
+  const asked = referrals.filter((r) => r.status === "pending").length;
   const [patients, setPatients] = useState([]);
   const [exams, setExams] = useState([]);
   const [patientId, setPatientId] = useState(null);
   const [examId, setExamId] = useState(null);
   const [version, setVersion] = useState(0);
+  const [wantNew, setWantNew] = useState(false);
   const [err, setErr] = useState(null);
   const fail = (e) => (e.status === 401 ? onLogout(true) : setErr(e.status === 405 || e.status === 404 ? `${e.message} : vérifiez que l'API a été relancée.` : e.message));
   const refresh = () => {
     setVersion((v) => v + 1);
-    Promise.all([api("/patients"), api("/exams")]).then(([p, x]) => { setPatients(p); setExams(x); setErr(null); }).catch(fail);
+    Promise.all([api("/patients"), api("/exams")]).then(([p, x]) => { setPatients(p.filter((i) => i.access)); setExams(x); setErr(null); }).catch(fail);
   };
   useEffect(refresh, [section]);
   useEffect(() => { if (onContext && (section !== "exams" || !examId)) onContext(null); }, [section, examId]);
@@ -267,22 +197,28 @@ export default function Workspace({ user, onLogout, onContext }) {
         <nav className="sidenav" aria-label="Espace médecin">
           {SECTIONS.map(([k, label]) => (
             <button key={k} className={section === k ? "on" : ""} aria-current={section === k ? "page" : undefined} onClick={() => setSection(k)}>
-              {label}{k === "exams" && pending > 0 && <i>{pending}</i>}
+              <NavIcon name={k} />{label}{k === "referrals" && asked > 0 ? ` (${asked})` : ""}{k === "exams" && pending > 0 && <i>{pending}</i>}
             </button>
           ))}
         </nav>
-        <div className="who"><span>Connecté : <b>{user.name}</b></span><button className="link" onClick={() => onLogout(false)}>Déconnexion</button></div>
+        <div className="who"><button type="button" className="profile-link" onClick={() => setSection("profile")}><span>Connecté : <b>{user.name}</b><br />Mon profil</span></button><button className="link" onClick={() => onLogout(false)}>Déconnexion</button></div>
       </aside>
       <section className="pmain">
         {err && <p className="error" role="alert">{err}</p>}
-        {section === "dashboard" && <Dashboard patients={patients} exams={exams} onExam={openExam} go={setSection} />}
+        {section === "access" && <Access />}
+        {section === "profile" && <Profile role="doctor" onLink={() => setSection("signature")} onLogout={() => onLogout(false)} />}
+        {section === "referrals" && <Referrals list={referrals} reload={reloadReferrals} onAccepted={refresh} />}
+        {section === "dashboard" && <DashboardPro patients={patients} exams={exams} onExam={openExam} go={setSection} user={user} onLogout={onLogout} />}
         {section === "patients" && <Patients patients={patients} onOpen={openRecord} onCreated={(p) => { refresh(); openRecord(p.id); }} />}
-        {section === "records" && <Records patients={patients} patientId={patientId} setPatientId={setPatientId} version={version} onExam={openExam} fail={fail}
-          onNewExam={(id) => { setPatientId(id); setExamId(null); setSection("exams"); }} onDeleted={() => { setPatientId(null); setExamId(null); refresh(); }} />}
+        {section === "records" && <RecordsView go={setSection} Access={PatientAccess} patients={patients} patientId={patientId} setPatientId={setPatientId} version={version} onExam={openExam} fail={fail}
+          onNewExam={(id) => { setPatientId(id); setExamId(null); setWantNew(true); setSection("exams"); }} onDeleted={() => { setPatientId(null); setExamId(null); refresh(); }} />}
         {section === "exams" && <Validation patients={patients} exams={exams} examId={examId} setExamId={setExamId} patientId={patientId} setPatientId={setPatientId}
-          refresh={refresh} onContext={onContext} expired={() => onLogout(true)} fail={fail} />}
+          refresh={refresh} onContext={onContext} expired={() => onLogout(true)} fail={fail} wantNew={wantNew} onNewShown={() => setWantNew(false)} />}
         {section === "reports" && <Reports exams={exams} fail={fail} />}
+        {section === "signature" && <Signature onExpired={() => onLogout(true)} />}
+        {section === "rdv" && <DoctorRdvPage onExpired={() => onLogout(true)} />}
       </section>
     </div>
   );
 }
+

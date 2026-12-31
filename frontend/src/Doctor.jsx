@@ -1,3 +1,4 @@
+import DoctorAuth from "./DoctorAuth.jsx";
 import { useEffect, useState } from "react";
 import { GRADES, pct, summarize, api } from "./shared.js";
 import { LesionsImage, LesionsControls } from "./Lesions.jsx";
@@ -38,42 +39,6 @@ export function StatusBadge({ status }) {
 }
 
 // ------------------------------------------------------------------ connexion / création du premier compte
-export function AuthForm({ status, onDone }) {
-  const setup = !status.has_doctors;
-  const [f, setF] = useState({ username: "", name: "", password: "", confirm: "" });
-  const [err, setErr] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const submit = async (e) => {
-    e.preventDefault(); setErr(null);
-    if (setup) {
-      if (f.username.length < 3 || !/^[A-Za-z0-9_.-]+$/.test(f.username)) return setErr("Identifiant : 3 caractères minimum, lettres, chiffres, point, tiret ou souligné.");
-      if (f.name.trim().length < 2) return setErr("Indiquez votre nom.");
-      if (f.password.length < 8) return setErr("Mot de passe : 8 caractères minimum.");
-      if (f.password !== f.confirm) return setErr("Les deux mots de passe ne correspondent pas.");
-    }
-    setBusy(true);
-    try {
-      await api(setup ? "/auth/setup" : "/auth/login", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(setup ? { username: f.username, name: f.name.trim(), password: f.password } : { username: f.username, password: f.password }) });
-      onDone();
-    } catch (x) { setErr(x.message); } finally { setBusy(false); }
-  };
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  return (
-    <form className="auth" onSubmit={submit}>
-      <h2>{setup ? "Créer le compte médecin" : "Espace médecin"}</h2>
-      <p className="muted">{setup ? "Premier lancement : ce compte administrateur est créé une seule fois et protège l'accès aux dossiers." : "Accès réservé aux médecins autorisés."}</p>
-      <label>Identifiant<input value={f.username} onChange={set("username")} autoComplete="username" /></label>
-      {setup && <label>Nom affiché<input value={f.name} onChange={set("name")} placeholder="Dr Martin" /></label>}
-      <label>Mot de passe<input type="password" value={f.password} onChange={set("password")} autoComplete={setup ? "new-password" : "current-password"} /></label>
-      {setup && <label>Confirmer le mot de passe<input type="password" value={f.confirm} onChange={set("confirm")} autoComplete="new-password" /></label>}
-      {err && <p className="error" role="alert">{err}</p>}
-      <button className="primary" disabled={busy}>{busy ? "…" : setup ? "Créer le compte" : "Se connecter"}</button>
-      <p className="muted small">Les données des patients sont enregistrées sur cet ordinateur (dossier outputs/clinic). Prototype : n'exposez pas cette application sur un réseau.</p>
-    </form>
-  );
-}
-
 export function NewPatientForm({ onCreated, onCancel }) {
   const [f, setF] = useState({ code: "", name: "", birth_year: "", diabetes: "Non précisé" });
   const [err, setErr] = useState(null);
@@ -105,31 +70,37 @@ export function NewPatientForm({ onCreated, onCancel }) {
 // ------------------------------------------------------------------ nouvel examen
 export function NewExamForm({ patient, onCreated }) {
   const [file, setFile] = useState(null);
-  const [eye, setEye] = useState("Non précisé");
+  const [preview, setPreview] = useState(null);
+  const [eye, setEye] = useState("");
   const [date, setDate] = useState(today());
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
+  useEffect(() => {
+    if (!file) return setPreview(null);
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  const take = (f) => { if (f && !f.type.startsWith("image/")) return setErr("Choisissez une image."); setErr(null); setFile(f || null); };
   const submit = async (e) => {
     e.preventDefault(); setErr(null); setBusy(true);
     try {
       const body = new FormData();
       body.append("file", file); body.append("eye", eye); body.append("exam_date", date);
-      const exam = await api(`/patients/${patient.id}/exams`, { method: "POST", body });
-      setFile(null); e.target.reset(); onCreated(exam);
+      onCreated(await api(`/patients/${patient.id}/exams`, { method: "POST", body }));
     } catch (x) { setErr(x.message); } finally { setBusy(false); }
   };
   return (
-    <details className="newexam" open>
-      <summary>Nouvel examen (analyse d'une image)</summary>
-      <form onSubmit={submit} className="newexam-form">
-        <label>Image de fond d'œil<input type="file" accept="image/*" onChange={(e) => setFile(e.target.files[0] || null)} /></label>
-        <label>Œil<select value={eye} onChange={(e) => setEye(e.target.value)}>{EYES.map((x) => <option key={x}>{x}</option>)}</select></label>
-        <label>Date de l'examen<input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></label>
-        <button className="primary" disabled={!file || busy}>{busy ? "Analyse en cours…" : "Analyser et enregistrer"}</button>
-      </form>
+    <form onSubmit={submit} className="nx-form">
+      <label className="nx-drop" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); take(e.dataTransfer.files[0]); }}>
+        {preview ? <img src={preview} alt="Aperçu de l'image choisie" /> : <span>Déposez l'image de fond d'œil ici, ou cliquez pour la choisir</span>}
+        <input type="file" accept="image/*" onChange={(e) => take(e.target.files[0])} />
+      </label>
+      <label>Œil (obligatoire)<select required value={eye} onChange={(e) => setEye(e.target.value)}><option value="">Choisir l'œil</option>{EYES.filter((x) => x !== "Non précisé").map((x) => <option key={x}>{x}</option>)}</select></label>
+      <label>Date de l'examen<input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} /></label>
+      <button className="primary" disabled={!patient || !file || !eye || busy}>{busy ? "Analyse en cours…" : "Analyser et enregistrer"}</button>
       {err && <p className="error" role="alert">{err}</p>}
-      <p className="muted small">Pour comparer des dates, indiquez la vraie date de chaque examen, y compris pour d'anciennes images.</p>
-    </details>
+    </form>
   );
 }
 
@@ -297,9 +268,10 @@ function AiResult({ ai, s, status }) {
         <small>Proposition de l'IA</small>
         <b>{ai.dr_detected ? "Signes de rétinopathie détectés" : "Pas de rétinopathie détectée"}</b>
       </div>
-      <p className="row"><span>Score du modèle</span><b>{pct(ai.probability)}</b></p>
+      <p className="row"><span>Score de détection (pas un grade)</span><b>{pct(ai.probability)}</b></p>
       <div className="gauge"><i style={{ width: `${ai.probability * 100}%` }} /><em style={{ left: `${ai.threshold * 100}%` }} /></div>
       <p className="muted small">Le repère noir indique le seuil de décision ({pct(ai.threshold, 0)}).</p>
+      <details className="ai-help"><summary>Comment lire ce résultat ?</summary><p>Le score sert à la détection (présence ou non) : ce n’est ni un grade, ni une probabilité clinique validée. Le grade de 0 à 4 est estimé séparément. Seule la validation médicale fait foi.</p></details>
       {s.probs && (
         <>
           <p className="row"><span>Degré estimé · fiabilité {s.conf}</span><b>{grade == null ? "Modèles discordants" : `${grade} · ${GRADES[grade].name}`}</b></p>
@@ -405,6 +377,6 @@ export default function DoctorSpace({ onContext }) {
   const logout = async (expired) => { if (!expired) await api("/auth/logout", { method: "POST" }).catch(() => {}); load(); };
   if (error) return <p className="error doc-msg">{error}</p>;
   if (!status) return <p className="muted doc-msg">Chargement…</p>;
-  if (!status.user) return <AuthForm status={status} onDone={load} />;
+  if (status.user?.role !== "doctor") return <DoctorAuth hasAdmin={status.has_admin} onDone={load} />;
   return <Workspace user={status.user} onLogout={logout} onContext={onContext} />;
 }

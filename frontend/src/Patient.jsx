@@ -1,8 +1,13 @@
+import PatientNav from "./PatientNav.tsx";
+import Profile from "./Profile.tsx";
+import PatientRendezVous from "./PatientRendezVous.tsx";
 import { useEffect, useState } from "react";
 import { GRADES, api } from "./shared.js";
 import { dFr } from "./Doctor.jsx";
-import { buildReport, downloadReport } from "./report.js";
+import ReportPage from "./ReportPage.jsx";
+import DoctorChoice from "./DoctorChoice.jsx";
 import Quick from "./Quick.jsx";
+import MedicalFile from "./MedicalFile.jsx";
 import PatientEvolution, { AddImage, CSS } from "./PatientEvolution.jsx";
 
 const post = (path, body) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
@@ -20,7 +25,7 @@ function Login({ onDone }) {
   const submit = async (e) => {
     e.preventDefault(); setErr(null);
     if (signup) {
-      if (!/^[A-Za-z0-9_.-]{3,40}$/.test(f.username)) return setErr("Identifiant : 3 caractères minimum, sans espace, accent ni @.");
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.username.trim())) return setErr("Saisissez une adresse e-mail valide, par exemple nom@exemple.com.");
       if (f.name.trim().length < 2) return setErr("Indiquez votre nom.");
       if (f.password.length < 8) return setErr("Mot de passe : 8 caractères minimum.");
       if (f.password !== f.confirm) return setErr("Les deux mots de passe ne correspondent pas.");
@@ -37,11 +42,16 @@ function Login({ onDone }) {
       <div className="p-intro">
         <h2>Analysez votre image de fond d'œil</h2>
         <p>Connectez-vous pour lancer une analyse et retrouver les résultats validés par votre médecin.</p>
+        <ol className="p-steps">
+          <li>Importez votre image de fond d'œil</li>
+          <li>L'IA recherche des signes de rétinopathie</li>
+          <li>Votre médecin valide le résultat</li>
+        </ol>
       </div>
       <form onSubmit={submit}>
         <h3>{signup ? "Créer un compte" : "Connexion"}</h3>
         {signup && <Field label="Nom complet" value={f.name} onChange={set("name")} />}
-        <Field label="Identifiant" value={f.username} onChange={set("username")} autoComplete="username" />
+        <Field label={signup ? "Adresse e-mail" : "E-mail ou identifiant"} type={signup ? "email" : "text"} value={f.username} onChange={set("username")} autoComplete="username" />
         <Field label="Mot de passe" type="password" value={f.password} onChange={set("password")} autoComplete={signup ? "new-password" : "current-password"} />
         {signup && <Field label="Confirmer le mot de passe" type="password" value={f.confirm} onChange={set("confirm")} autoComplete="new-password" />}
         {err && <p className="error" role="alert">{err}</p>}
@@ -108,7 +118,15 @@ function Messages({ list }) {
 function Record({ onLogout }) {
   const [data, setData] = useState(null);
   const [err, setErr] = useState(null);
-  const [report, setReport] = useState(null);
+  const readId = () => Number(window.location.hash.match(/^#compte-rendu-(\d+)$/)?.[1]) || null;
+  const [reportId, setReportId] = useState(readId);
+  useEffect(() => {
+    const sync = () => setReportId(readId());
+    window.addEventListener("popstate", sync);
+    return () => { window.removeEventListener("popstate", sync); if (readId()) window.history.replaceState(null, "", window.location.pathname); };
+  }, []);
+  const openReport = (id) => { window.history.pushState(null, "", `#compte-rendu-${id}`); setReportId(id); };
+  const closeReport = () => { window.history.replaceState(null, "", window.location.pathname); setReportId(null); };
   const fail = (e) => (e.status === 401 ? onLogout() : setErr(e.message));
   const load = () => api("/portal/record").then(setData).catch(fail);
   useEffect(() => {
@@ -121,20 +139,11 @@ function Record({ onLogout }) {
   const { patient: p, exams, waiting } = data;
   const last = exams[0];
   const verdict = (e) => (e.final_detected ? "Signes de rétinopathie" : "Pas de signe de rétinopathie");
-  const open = async (e) => {
-    try {
-      setReport({ id: e.id, name: `compte-rendu_${e.exam_date}.html`, html: await buildReport({ ...e, patient: p, reviews: [], comments: e.messages.map((m) => ({ doctor: m.doctor, created_at: m.created_at, text: m.text })), ai: {} }, true) });
-    } catch (x) { fail(x); }
-  };
+  const selected = exams.find((e) => e.id === reportId);
+  if (selected) return <ReportPage key={selected.id} exam={selected} patient={p} onBack={closeReport} />;
   return (
     <div className="portal">
-      <header className="p-head">
-        <div>
-          <h2>Bonjour {p.name || p.code}</h2>
-          <p>Dossier {p.code}{p.birth_year ? `, né(e) en ${p.birth_year}` : ""}{p.diabetes ? `, diabète : ${p.diabetes}` : ""}</p>
-        </div>
-        <button onClick={onLogout}>Se déconnecter</button>
-      </header>
+      <DoctorChoice />
       <Requests onLogout={onLogout} onSent={load} />
       {waiting > 0 && <p className="notice">{waiting} examen(s) en attente de validation par votre médecin.</p>}
       {last ? (
@@ -155,21 +164,11 @@ function Record({ onLogout }) {
               <p>{verdict(e)}{e.final_grade != null ? `, degré ${e.final_grade} / 4` : ""}</p>
               <p className="muted small">Vérifié par {e.reviewed_by}</p>
               <Messages list={e.messages} />
-              <button className="secondary" onClick={() => open(e)}>Voir le compte rendu</button>
+              <button className="secondary" onClick={() => openReport(e.id)}>Voir le compte rendu</button>
             </div>
           </article>
         ))}
       </div>
-      {report && (
-        <>
-          <div className="actions">
-            <button className="primary auto" onClick={() => document.getElementById("patient-report").contentWindow.print()}>Imprimer ou enregistrer en PDF</button>
-            <button className="secondary auto" onClick={() => downloadReport(report.html, report.name)}>Télécharger</button>
-            <button className="link" onClick={() => setReport(null)}>Fermer</button>
-          </div>
-          <iframe id="patient-report" className="report-frame" title="Compte rendu" srcDoc={report.html} />
-        </>
-      )}
     </div>
   );
 }
@@ -178,29 +177,40 @@ export default function PatientSpace({ onContext }) {
   const [status, setStatus] = useState(null);
   const [err, setErr] = useState(null);
   const [tab, setTab] = useState("analyse");
+  const [saved, setSaved] = useState(null);
+  // chaque image analysée rejoint automatiquement le suivi (date du jour)
+  const keep = async (file, eye) => {
+    const body = new FormData();
+    body.append("file", file); body.append("eye", eye);
+    body.append("exam_date", new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10));
+    setSaved("Ajout à votre évolution…");
+    try {
+      const r = await api("/portal/timeline", { method: "POST", body });
+      setSaved(r.duplicate ? "Cette image est déjà dans votre évolution." : "Image ajoutée à votre évolution et transmise au médecin.");
+    } catch (e) { setSaved(`L'image n'a pas été ajoutée à votre évolution : ${e.message}`); }
+  };
   const load = () => api("/portal/status").then(setStatus).catch(() => setErr("L'espace patient ne répond pas. Relancez l'API."));
   useEffect(() => { load(); }, []);
-  const logout = async () => { await post("/portal/logout").catch(() => {}); setTab("analyse"); onContext?.(null); load(); };
+  const logout = async () => { await post("/portal/logout").catch(() => {}); setTab("analyse"); setSaved(null); onContext?.(null); load(); };
   if (err) return <p className="error doc-msg">{err}</p>;
   if (!status) return <p className="muted doc-msg">Chargement…</p>;
   if (!status.user) return <Login onDone={load} />;
   if (status.user.must_change) return <NewPassword onDone={load} onLogout={logout} />;
   return (
     <>
-      <div className="p-bar screen-only">
-        <div className="tabs-l">
-          <button className={tab === "analyse" ? "active" : ""} onClick={() => setTab("analyse")}>Analyse</button>
-          <button className={tab === "record" ? "active" : ""} onClick={() => setTab("record")}>Avis du médecin</button>
-          <button className={tab === "evolution" ? "active" : ""} onClick={() => setTab("evolution")}>Mon évolution</button>
-        </div>
-        <span>{status.user.username} <button className="link" onClick={logout}>Se déconnecter</button></span>
-      </div>
+      <PatientNav tab={tab} onTab={setTab} username={status.user.username} onLogout={logout} />
       {/* l'analyse reste montée pour garder l'image et le résultat ; la déconnexion efface tout */}
       <div key={status.user.username} style={{ display: tab === "analyse" ? "block" : "none" }}>
+        <DoctorChoice hideAccepted>
         <p className="p-warn screen-only">Le résultat de cette analyse n'est pas vérifié par un médecin : ce n'est pas un diagnostic.</p>
-        <Quick onContext={onContext} />
+        {saved && <p className="p-saved screen-only" role="status">{saved}</p>}
+        <Quick onContext={onContext} onAnalyzed={keep} />
+        </DoctorChoice>
       </div>
       {tab === "evolution" && <div className="screen-only"><PatientEvolution onLogout={logout} /></div>}
+      {tab === "file" && <div className="portal screen-only"><MedicalFile url="/portal/file" onUnauthorized={logout} /></div>}
+      {tab === "profile" && <Profile role="patient" onLink={() => setTab("file")} onLogout={logout} />}
+      {tab === "rdv" && <div className="screen-only"><PatientRendezVous onUnauthorized={logout} onGo={setTab} /></div>}
       {tab === "record" && <div className="screen-only"><Record onLogout={logout} /></div>}
     </>
   );

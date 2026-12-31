@@ -1,3 +1,6 @@
+import ResultPanel from "./ResultPanel.tsx";
+import Thumbs from "./Thumbs.jsx";
+import "./patient-ui.css";
 import { useEffect, useRef, useState } from "react";
 import { GRADES, REVIEW, pct, summarize, triageOf, gradeText, adviceFor, api } from "./shared.js";
 import { LesionsImage, LesionsControls } from "./Lesions.jsx";
@@ -134,7 +137,7 @@ function ThresholdPanel({ res, customThr, setCustomThr, info }) {
   );
 }
 
-function Viewer({ res, view, setView, lesions, lesLoading, lesError }) {
+function Viewer({ waiting, res, view, setView, lesions, lesLoading, lesError }) {
   const [showAtt, setShowAtt] = useState(true);
   const [showCand, setShowCand] = useState(false);
   const [zoom, setZoom] = useState(1);
@@ -152,13 +155,13 @@ function Viewer({ res, view, setView, lesions, lesLoading, lesError }) {
         <div className="tabs" role="tablist">
           {VIEWS.map((v) => (
             <button key={v.id} role="tab" aria-selected={view === v.id} className={view === v.id ? "active" : ""}
-              disabled={!res} onClick={() => setView(v.id)}>{v.label}</button>
+              disabled={!res} onClick={() => setView(v.id)}>{({ "Image": "Image originale", "Côte à côte": "Comparaison", "Lésions": "Détection des lésions" })[v.label] || v.label}</button>
           ))}
         </div>
       </div>
 
       <div className="screen">
-        {!res && <p className="empty">Les cartes d'explication apparaîtront ici après l'analyse.</p>}
+        {!res && (waiting ? <img className="waiting" src={waiting} alt="Image à analyser" /> : <p className="empty">Importez une image de fond d'œil : elle s'affichera ici.</p>)}
         {res && view === "pair" && (
           <div className="pair" style={w}>
             <figure><img src={im.gradcam} alt="Grad-CAM" /><figcaption>Grad-CAM</figcaption></figure>
@@ -216,13 +219,7 @@ function Viewer({ res, view, setView, lesions, lesLoading, lesError }) {
       {res && view !== "lesions" && (
         <div className="viewer-foot">
           <div className="legend"><span>influence faible</span><i /><span>influence forte</span></div>
-          <p>
-            Accord entre les deux méthodes :{" "}
-            {res.agreement.pearson === null
-              ? "non calculable (une des cartes est uniforme, l'explication est peu informative). "
-              : `corrélation ${res.agreement.pearson.toFixed(2)}, recouvrement des zones les plus chaudes ${pct(res.agreement.iou_top20, 0)}. `}
-            Un accord entre méthodes ne prouve pas que l'explication est juste : ces cartes montrent ce qui influence le modèle, pas une preuve clinique. Vérifiez toujours les lésions sur l'image.
-          </p>
+          <p>Les couleurs montrent où l'IA a regardé. Elles ne prouvent pas la présence d'une maladie.</p>
         </div>
       )}
     </section>
@@ -339,39 +336,63 @@ function About({ info }) {
 function Report({ res, a, patient, date, elapsed, notes, modified }) {
   return (
     <section className="print-only report">
-      <h1>Compte rendu d'analyse : dépistage de la rétinopathie diabétique</h1>
-      <p className="muted">Prototype de recherche, non destiné à un usage clinique · {date}</p>
+      <header className="rhead">
+        <div>
+          <h1>Compte rendu d'analyse<br />Dépistage de la rétinopathie diabétique</h1>
+          <p>Analyse automatique d'une image du fond d'œil</p>
+        </div>
+        <p className="rstatus">Analysé le {date}<br /><b>Non validé par un médecin</b></p>
+      </header>
+
+      <h2>1. Identification</h2>
       <table className="rtable">
         <tbody>
-          <tr><th>Identifiant patient</th><td>{patient.id || "non renseigné"}</td><th>Œil</th><td>{patient.eye}</td></tr>
-          <tr><th>Détection</th><td>{a.detected ? "Signes de rétinopathie" : "Pas de rétinopathie"} (score {pct(res.probability)})</td><th>Seuil</th><td>{pct(a.thr, 0)}{modified ? " (modifié, non validé)" : ""}</td></tr>
-          <tr><th>Degré estimé</th><td colSpan="3">{gradeText(a)}{a.conf && !a.discordant ? ` (fiabilité ${a.conf})` : ""}</td></tr>
-          <tr><th>Priorité (aide au tri)</th><td colSpan="3">{triageOf(a).triage}</td></tr>
+          <tr><th>Identifiant patient</th><td>{patient.id || "Non renseigné"}</td><th>Œil examiné</th><td>{patient.eye}</td></tr>
+        </tbody>
+      </table>
+
+      <h2>2. Résultat de l'analyse</h2>
+      <div className="rconcl" style={{ "--c": triageOf(a).color }}>
+        <p className="rverdict">{a.detected ? "Signes de rétinopathie détectés" : "Pas de rétinopathie détectée"}</p>
+        <p>Degré estimé : <b>{gradeText(a)}</b>{a.conf && !a.discordant ? ` (fiabilité ${a.conf})` : ""}</p>
+        <p>Priorité (aide au tri) : <b>{triageOf(a).triage}</b></p>
+      </div>
+
+      <h2>3. Orientation indicative</h2>
+      <p>{adviceFor(a)} À confirmer par un ophtalmologue.</p>
+      {notes && <><h2>Notes du clinicien</h2><p className="rnotes">{notes}</p></>}
+
+      <h2>Détails techniques</h2>
+      <table className="rtable">
+        <tbody>
+          <tr><th>Score de détection</th><td>{pct(res.probability)}</td><th>Seuil</th><td>{pct(a.thr, 0)}{modified ? " (modifié, non validé)" : ""}</td></tr>
           <tr><th>Qualité d'image</th><td colSpan="3">Netteté {res.quality.sharpness} · luminosité {res.quality.brightness}{res.quality.warnings.length ? " · " + res.quality.warnings.join(" ") : ""}</td></tr>
         </tbody>
       </table>
-      <p><b>Orientation indicative :</b> {adviceFor(a)} À confirmer par un ophtalmologue.</p>
       {res.stage && (
         <table className="rtable">
           <thead><tr>{res.stage.probs.map((s) => <th key={s.label}>{s.label}</th>)}</tr></thead>
           <tbody><tr>{res.stage.probs.map((s) => <td key={s.label}>{(s.p * 100).toFixed(0)} %</td>)}</tr></tbody>
         </table>
       )}
-      {notes && <p><b>Notes du clinicien :</b> {notes}</p>}
-      <div className="rimgs">
-        <figure><img src={res.images.original} alt="" /><figcaption>Image analysée</figcaption></figure>
-        <figure><img src={res.images.gradcam} alt="" /><figcaption>Grad-CAM</figcaption></figure>
-        <figure><img src={res.images.occlusion} alt="" /><figcaption>Occlusion</figcaption></figure>
+
+      <div className="rblock">
+        <h2>Images</h2>
+        <div className="rimgs">
+          <figure><img src={res.images.original} alt="" /><figcaption>Image analysée</figcaption></figure>
+          <figure><img src={res.images.gradcam} alt="" /><figcaption>Grad-CAM</figcaption></figure>
+          <figure><img src={res.images.occlusion} alt="" /><figcaption>Occlusion</figcaption></figure>
+        </div>
       </div>
-      <p className="muted small">
-        Les cartes montrent ce qui influence le modèle, pas une preuve clinique. Analyse réalisée en {elapsed != null ? elapsed.toFixed(1) : "–"} s.
-        Ce document ne remplace pas l'avis d'un professionnel de santé.
+      <p className="rfoot">
+        <b>Document confidentiel.</b> Prototype de recherche, non destiné à un usage clinique. Les cartes montrent ce qui influence le modèle, pas une preuve clinique.
+        Ce document ne remplace pas l'avis d'un professionnel de santé. Analyse réalisée en {elapsed != null ? elapsed.toFixed(1) : "–"} s.
       </p>
     </section>
   );
 }
 
-export default function Quick({ onContext }) {
+export default function Quick({ onContext, onAnalyzed }) {
   const [files, setFiles] = useState([]);
   const [preview, setPreview] = useState(null);
   const [res, setRes] = useState(null);
@@ -431,8 +452,8 @@ export default function Quick({ onContext }) {
   }, [res, customThr]);
 
   const pick = (list) => {
-    const imgs = Array.from(list || []).filter((f) => f.type.startsWith("image/"));
-    if (!imgs.length) return setError("Choisissez un ou plusieurs fichiers image (JPG ou PNG).");
+    const imgs = Array.from(list || []).filter((f) => ["image/jpeg", "image/png"].includes(f.type) && f.size > 0 && f.size <= 10 * 1024 * 1024);
+    if (!imgs.length) return setError("Fichier non valide : choisissez des images JPG ou PNG de 10 Mo maximum.");
     setFiles(imgs); setPreview(URL.createObjectURL(imgs[0])); setRes(null); setCurrentId(null); setError(null); setProgress(null);
   };
 
@@ -458,6 +479,7 @@ export default function Quick({ onContext }) {
     for (let i = 0; i < files.length; i++) {
       try {
         const it = await analyseOne(files[i]);
+        onAnalyzed?.(files[i], patient.eye);
         last = it;
         setHistory((h) => [it, ...h].slice(0, 50));
       } catch (e) {
@@ -526,12 +548,18 @@ export default function Quick({ onContext }) {
               role="button" tabIndex={0}
               onKeyDown={(e) => e.key === "Enter" && input.current.click()}
             >
-              <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => pick(e.target.files)} />
+              <input ref={input} type="file" accept="image/jpeg,image/png" multiple hidden onChange={(e) => pick(e.target.files)} />
               {preview ? <img src={preview} alt="Fond d'œil à analyser" /> : <p>Déposez une ou plusieurs images de fond d'œil ici<br /><small>ou cliquez pour parcourir (JPG, PNG)</small></p>}
               {batch && <span className="dropcount">{files.length} images sélectionnées</span>}
             </div>
+            <Thumbs files={files} disabled={loading} onError={setError} onChange={(next) => {
+              setFiles(next); setPreview(next[0] ? URL.createObjectURL(next[0]) : null); setRes(null); setCurrentId(null); setError(null); setProgress(null);
+              if (input.current) input.current.value = "";
+            }} />
+            {!files.length && !res && <p className="muted">Aucune image sélectionnée.</p>}
+            {loading && <p className="busy" role="status"><i />Analyse en cours…</p>}
             <button className="primary" disabled={!files.length || loading} onClick={analyse}>
-              {loading ? `Analyse ${Math.min(progress.done + 1, progress.total)} / ${progress.total}…` : batch ? `Analyser ${files.length} images (lot)` : "Analyser l'image"}
+              {loading ? `Analyse ${Math.min(progress.done + 1, progress.total)} / ${progress.total}…` : batch ? `Analyser ${files.length} images (lot)` : "Lancer l'analyse"}
             </button>
             {loading && progress.total > 1 && <div className="progress"><i style={{ width: `${(progress.done / progress.total) * 100}%` }} /></div>}
             {error && <p className="error" role="alert">{error}</p>}
@@ -539,19 +567,7 @@ export default function Quick({ onContext }) {
             {res && (
               <div className="result">
                 <h2>2. Résultat</h2>
-                <Conclusion a={a} modified={modified} />
-                <p className="muted">
-                  Score de détection {pct(res.probability)} (seuil {pct(a.thr, 0)}{modified ? ", modifié" : ", réglé sur le jeu de validation"}). Ce score n'est pas un risque calibré.
-                </p>
-                <Probability value={res.probability} threshold={a.thr} />
-                {res.stage && <StageBars res={res} a={a} />}
-                {res.quality.warnings.length > 0 && (
-                  <ul className="warnings">{res.quality.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
-                )}
-                <p className="muted small">
-                  Netteté {res.quality.sharpness} · luminosité {res.quality.brightness}
-                  {elapsed != null && ` · analyse en ${elapsed.toFixed(1)} s`}
-                </p>
+                <ResultPanel audience="patient" res={res} a={a} modified={modified} elapsed={elapsed} />
                 <label className="notes">Mes notes (ajoutées au compte rendu)
                   <textarea rows="3" value={notes} placeholder="Observations, décision, suite à donner…" onChange={(e) => updateNotes(e.target.value)} />
                 </label>
@@ -563,7 +579,7 @@ export default function Quick({ onContext }) {
               onOpen={open} onClear={clearHistory} onExport={() => exportCsv(history, customThr)} onCompare={() => setCompareOpen(true)} />
           </section>
 
-          <Viewer res={res} view={view} setView={setView} lesions={current ? current.lesions : null} lesLoading={lesLoading} lesError={lesError} />
+          <Viewer waiting={preview} res={res} view={view} setView={setView} lesions={current ? current.lesions : null} lesLoading={lesLoading} lesError={lesError} />
         </main>
         
         {compareOpen && sel.length === 2 && (

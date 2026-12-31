@@ -1,0 +1,8 @@
+.ref-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:12px; margin:10px 0; }
+html body .ref-card { text-align:left; background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; cursor:pointer; font:400 .85rem/1.6 var(--sans); color:var(--ink); }
+html body .ref-card.on { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent); }
+.ref-card b { display:block; font-size:.98rem; } .ref-card small { display:block; color:var(--muted); }
+.ref-state { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin:10px 0; display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; align-items:center; }
+.ref-badge { border-radius:999px; padding:4px 12px; font-size:.8rem; font-weight:600; }
+.ref-badge.pending { background:#fdf3e0; color:#8a5a06; } .ref-badge.accepted { background:#e7f6ee; color:#1d6b4c; } .ref-badge.refused { background:#fcecea; color:#a5342a; }
+.ref-row { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; }

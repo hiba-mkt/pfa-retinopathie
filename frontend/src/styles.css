@@ -117,13 +117,21 @@ button:focus-visible, .drop:focus-visible, input:focus-visible, select:focus-vis
 .about-card code { font-size: .78rem; word-break: break-all; }
 
 /* Compte rendu imprimable */
-.report { font-family: var(--sans); color: #000; }
-.report h1 { font: 600 1.4rem var(--serif); margin-bottom: 4px; }
-.rtable { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: .9rem; }
-.rtable th, .rtable td { border: 1px solid #999; padding: 6px 8px; text-align: left; vertical-align: top; }
-.rtable th { background: #eee; width: 18%; }
-.rimgs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+.report { font: 13px/1.5 var(--sans); color: #1c2733; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.rhead { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 3px solid #14466b; padding-bottom: 10px; }
+.report h1 { font: 600 1.35rem/1.25 var(--serif); color: #14466b; margin: 0; }
+.rhead p { margin: 4px 0 0; color: #5b6b7a; } .rstatus { text-align: right; font-size: .85rem; }
+.report h2 { font-size: .75rem; letter-spacing: .09em; text-transform: uppercase; color: #14466b; border-bottom: 1px solid #cfd8e1; padding-bottom: 3px; margin: 16px 0 8px; break-after: avoid; }
+.rconcl { border: 1px solid #cfd8e1; border-left: 6px solid var(--c); border-radius: 4px; background: #f6f8fa; padding: 10px 14px; break-inside: avoid; }
+.rconcl p { margin: 2px 0; } .rverdict { font-size: 1.2rem; font-weight: 700; }
+.rnotes { white-space: pre-line; }
+.rtable { width: 100%; border-collapse: collapse; margin: 0 0 10px; font-size: .85rem; break-inside: avoid; }
+.rtable th, .rtable td { border: 1px solid #cfd8e1; padding: 5px 8px; text-align: left; vertical-align: top; }
+.rtable th { background: #eef2f6; color: #44586a; font-weight: 600; }
+.rblock { break-inside: avoid; }
+.rimgs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .rimgs figure { margin: 0; text-align: center; font-size: .8rem; } .rimgs img { width: 100%; }
+.rfoot { margin-top: 16px; border-top: 1px solid #cfd8e1; padding-top: 8px; font-size: .75rem; color: #5b6b7a; break-inside: avoid; }
 
 @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } .viewer { position: static; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

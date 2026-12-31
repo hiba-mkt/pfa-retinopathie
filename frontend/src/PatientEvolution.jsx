@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "./shared.js";
-import { Evolution, evolution, finalOf, dFr } from "./Doctor.jsx";
+import { evolution, finalOf, dFr } from "./Doctor.jsx";
 
 const AI_WARNING = "Estimation de l'IA non vérifiée par un médecin : consultez un ophtalmologue, même si le résultat semble rassurant.";
 const EYES = ["Œil droit", "Œil gauche", "Non précisé"];
@@ -71,6 +71,41 @@ function Compare({ exams }) {   // exams : du plus ancien au plus récent, même
   );
 }
 
+const EYE_COLOR = { "Œil droit": "#533afd", "Œil gauche": "#d9480f", "Non précisé": "#64748d" };
+
+// Une colonne par image (ordre chronologique) ; une courbe par œil pour ne pas mélanger les yeux
+function Timeline({ exams }) {
+  const W = Math.max(640, 120 + exams.length * 90), H = 250;
+  const x = (i) => (exams.length === 1 ? (W + 100) / 2 : 130 + (i * (W - 170)) / (exams.length - 1));
+  const y = (g) => (g == null ? 200 : 170 - g * 36);
+  const rows = [["4 · Proliférante", 4], ["3 · Sévère", 3], ["2 · Modérée", 2], ["1 · Légère", 1], ["0 · Aucune", 0], ["Indéterminé", null]];
+  const eyes = [...new Set(exams.map((e) => e.eye))];
+  return (
+    <div className="evo" style={{ overflowX: "auto", padding: 12 }}>
+      <svg width={W} height={H} style={{ width: W, height: H, maxWidth: "none", display: "block", margin: "0 auto" }} role="img" aria-label="Degré estimé pour chaque image">
+        {rows.map(([label, g]) => (
+          <g key={label}><text x="4" y={y(g) + 4} fontSize="11" fill="#64748d">{label}</text><line x1="100" x2={W - 10} y1={y(g)} y2={y(g)} stroke="#e3e8ee" strokeDasharray="4 4" /></g>
+        ))}
+        {eyes.map((eye) => (
+          <polyline key={eye} fill="none" stroke={EYE_COLOR[eye] || "#64748d"} strokeWidth="2"
+            points={exams.map((e, i) => (e.eye === eye && finalOf(e).grade != null ? `${x(i)},${y(finalOf(e).grade)}` : "")).filter(Boolean).join(" ")} />
+        ))}
+        {exams.map((e, i) => {
+          const f = finalOf(e), color = EYE_COLOR[e.eye] || "#64748d";
+          return (
+            <g key={e.id}>
+              <circle cx={x(i)} cy={y(f.grade)} r="6" fill={f.reviewed ? color : "#fff"} stroke={color} strokeWidth="2.5"><title>{`Image ${i + 1}, ${dFr(e.exam_date)}, ${e.eye} : ${describe(e)}`}</title></circle>
+              <text x={x(i)} y="224" fontSize="11" textAnchor="middle" fill="#0d253d">Image {i + 1}</text>
+              <text x={x(i)} y="240" fontSize="10" textAnchor="middle" fill="#64748d">{dFr(e.exam_date)}</text>
+            </g>
+          );
+        })}
+      </svg>
+      <p className="muted small">{eyes.map((eye) => <span key={eye} style={{ color: EYE_COLOR[eye], marginRight: 14 }}>● {eye}</span>)}Point plein : validé par le médecin ; point creux : estimation de l'IA.</p>
+    </div>
+  );
+}
+
 export default function PatientEvolution({ onLogout }) {
   const [exams, setExams] = useState(null);
   const [eye, setEye] = useState(null);
@@ -90,18 +125,17 @@ export default function PatientEvolution({ onLogout }) {
     <div className="portal">
       <style>{CSS}</style>
       <h2 className="sec">Suivi de l'évolution</h2>
-      <p className="muted">Ajoutez vos images à différentes dates pour comparer les stades. Elles sont enregistrées dans votre dossier.</p>
-      <AddImage onAdded={(x) => { setEye(x); load(); }} />
+      <p className="muted">Chaque image envoyée dans « Analyse » apparaît ici automatiquement.</p>
       {err && <p className="error" role="alert">{err}</p>}
-      {!exams.length ? <p className="empty-state">Ajoutez une première image pour commencer.</p> : (
+      {!exams.length ? <p className="empty-state">Analysez une première image pour commencer votre suivi.</p> : (
         <>
-          {eyes.length > 1 && <div className="tabs-l">{eyes.map((x) => <button key={x} className={x === current ? "active" : ""} onClick={() => setEye(x)}>{x}</button>)}</div>}
-          <Evolution exams={list} />
+          <Timeline exams={exams} />
           <h3 className="sec">Comparer deux dates</h3>
-          {list.length < 2 ? <p className="empty-state">Ajoutez une deuxième image du même œil pour comparer.</p> : <Compare key={`${current}-${list.length}`} exams={list} />}
+          {eyes.length > 1 && <div className="tabs-l">{eyes.map((x) => <button key={x} className={x === current ? "active" : ""} onClick={() => setEye(x)}>{x}</button>)}</div>}
+          {list.length < 2 ? <p className="empty-state">Analysez une deuxième image du même œil pour comparer.</p> : <Compare key={`${current}-${list.length}`} exams={list} />}
           <h3 className="sec">Mes images</h3>
           <ul className="my-imgs">
-            {list.map((e) => <li key={e.id}><span>{dFr(e.exam_date)} : {describe(e)}</span>{e.mine && e.status === "pending" && <button className="link danger" onClick={() => remove(e.id)}>Supprimer</button>}</li>)}
+            {exams.map((e, i) => <li key={e.id}><span>Image {i + 1}, {dFr(e.exam_date)}, {e.eye} : {describe(e)}</span>{e.mine && e.status === "pending" && <button className="link danger" onClick={() => remove(e.id)}>Supprimer</button>}</li>)}
           </ul>
           <p className="muted small">L'IA peut se tromper et les images peuvent différer par l'appareil ou l'éclairage. Ce suivi n'est pas un diagnostic.</p>
         </>

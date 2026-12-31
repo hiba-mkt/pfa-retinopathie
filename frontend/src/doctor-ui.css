@@ -1,0 +1,96 @@
+/* Espace médecin : marine #142B45, turquoise #159B91 */
+body:has(#root > div[style*="block"] .clinic) { background:#F4F7FA; }
+html body #root .clinic { gap:20px; align-items:start; }
+html body #root .clinic > aside { background:#142B45; border-radius:12px; box-shadow:none; padding:12px; position:sticky; top:12px; max-height:calc(100vh - 24px); overflow:auto; display:flex; flex-direction:column; }
+html body #root .clinic .sidenav { display:flex; flex-direction:column; gap:2px; }
+html body #root .clinic .sidenav button { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:8px; background:transparent; color:#b9c8da; font-size:.84rem; font-weight:500; text-align:left; box-shadow:inset 3px 0 0 transparent; transition:background .15s,color .15s; }
+html body #root .clinic .sidenav button:hover { background:rgba(255,255,255,.06); color:#fff; }
+html body #root .clinic .sidenav button.on { background:rgba(21,155,145,.18); color:#fff; box-shadow:inset 3px 0 0 #159B91; }
+html body #root .clinic .sidenav button i { margin-left:auto; background:#d98324; color:#fff; }
+html body #root .clinic .nav-ico { flex:none; }
+html body #root .clinic aside .who { margin-top:14px; padding:10px; border:1px solid rgba(255,255,255,.12); border-radius:10px; background:rgba(255,255,255,.04); font-size:.78rem; color:#dbe5f0; display:grid; gap:4px; text-align:left; }
+html body #root .clinic aside .who :is(button,.link) { color:#8fdcd5; text-align:left; justify-content:flex-start; }
+html body #root .clinic .pmain { min-width:0; padding-bottom:96px; }
+html body #root .clinic button.primary { background:#159B91; border-color:#159B91; border-radius:8px; box-shadow:none; }
+html body #root .clinic :is(.card,.tablewrap) { border:1px solid #e3eaf1; border-radius:12px; box-shadow:0 1px 2px rgba(20,43,69,.05); }
+html body .dp { display:grid; gap:14px; color:#142B45; animation:dpin .25s ease-out; }
+html body .dp h1 { margin:0; font-size:1.45rem; }
+html body .dp h2 { margin:0; font-size:.9rem; font-weight:600; }
+html body .dp p { margin:0; }
+html body .dp-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px; }
+html body .dp-date { font-size:.74rem; color:#64748b; text-transform:capitalize; }
+html body .dp-head p:last-child { font-size:.86rem; color:#64748b; }
+html body .dp-actions { display:flex; flex-wrap:wrap; gap:8px; }
+html body .dp-btn { display:inline-flex; align-items:center; gap:6px; width:auto; padding:8px 14px; border:1px solid #d5dfea; border-radius:8px; background:#fff; color:#142B45; font-size:.8rem; font-weight:600; cursor:pointer; }
+html body .dp-btn:hover { border-color:#159B91; }
+html body .dp-btn.primary-teal { background:#159B91; border-color:#159B91; color:#fff; }
+html body .dp-btn.small { padding:5px 12px; }
+html body .dp-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; }
+html body .dp-kpi { display:flex; align-items:center; gap:12px; text-align:left; padding:14px; background:#fff; border:1px solid #e3eaf1; border-radius:12px; cursor:pointer; color:#142B45; --t:#159B91; transition:transform .15s,border-color .15s; }
+html body .dp-kpi:hover { transform:translateY(-1px); border-color:var(--t); }
+html body .dp-kpi.navy { --t:#2b5480; } html body .dp-kpi.orange { --t:#c97a17; } html body .dp-kpi.red { --t:#c4453a; }
+html body .dp-ico { width:38px; height:38px; flex:none; display:grid; place-items:center; border-radius:9px; color:var(--t); background:#f4f7fa; }
+html body .dp-kpi b { display:block; font-size:1.55rem; line-height:1.1; }
+html body .dp-kpi small { color:#64748b; font-size:.74rem; }
+html body .dp-card { background:#fff; border:1px solid #e3eaf1; border-radius:12px; padding:16px; min-width:0; }
+html body .dp-title { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-bottom:10px; }
+html body .dp-link { width:auto; background:none; border:0; padding:0; color:#0f7a72; font-size:.76rem; cursor:pointer; }
+html body .dp-scroll { overflow-x:auto; }
+html body .dp table { width:100%; border-collapse:collapse; font-size:.82rem; }
+html body .dp th { text-align:left; padding:8px 10px; background:#F4F7FA; color:#64748b; font-size:.7rem; text-transform:uppercase; letter-spacing:.04em; }
+html body .dp td { padding:10px; border-bottom:1px solid #edf1f5; white-space:nowrap; }
+html body .dp tr.severe td:first-child { box-shadow:inset 3px 0 0 #c4453a; }
+html body .dp-grade { display:inline-flex; align-items:center; gap:6px; }
+html body .dp-grade i { width:8px; height:8px; border-radius:50%; }
+html body .dp-empty { padding:28px; text-align:center; color:#64748b; font-size:.84rem; }
+html body .dp-charts { display:grid; grid-template-columns:minmax(0,2fr) minmax(220px,1fr); gap:14px; }
+html body .dp-bars { list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+html body .dp-bars li { display:grid; grid-template-columns:130px minmax(0,1fr) 28px; align-items:center; gap:10px; font-size:.78rem; padding:3px 4px; border-radius:6px; }
+html body .dp-bars li:is(:hover,:focus-visible) { background:#F4F7FA; }
+html body .dp-bars li > i { height:10px; border-radius:5px; background:#edf1f5; overflow:hidden; }
+html body .dp-bars em { display:block; height:100%; transition:width .4s; }
+html body .dp-rate { text-align:center; } html body .dp-rate svg { width:130px; } html body .dp-rate text { font-size:7px; font-weight:700; fill:#142B45; }
+html body .dp-rate p { font-size:.76rem; color:#64748b; }
+html body .dp .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+@keyframes dpin { from { opacity:0; transform:translateY(5px); } }
+@media (max-width:900px) { html body #root .clinic { display:block; } html body #root .clinic > aside { position:static; max-height:none; margin-bottom:14px; } html body #root .clinic .sidenav { flex-direction:row; overflow-x:auto; } html body #root .clinic .sidenav button { white-space:nowrap; } html body .dp-charts { grid-template-columns:1fr; } }
+@media (prefers-reduced-motion:reduce) { html body .dp, html body .dp * { animation:none !important; transition:none !important; } }
+
+/* ===== Toutes les rubriques ===== */
+html body #root .clinic .pmain { color:#142B45; font-size:.86rem; display:flex; flex-direction:column; gap:14px; animation:dpin .25s ease-out; }
+html body #root .clinic .phead { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:10px; margin:0; padding-bottom:12px; border-bottom:1px solid #e3eaf1; }
+html body #root .clinic .pmain :is(.phead h2,.phead h1,.review-panel > h2) { margin:0; font-size:1.35rem; color:#142B45; }
+html body #root .clinic .phead p { margin:2px 0 0; font-size:.8rem; color:#64748b; }
+html body #root .clinic .pmain h3 { margin:0 0 8px; font-size:.9rem; font-weight:600; }
+html body #root .clinic .pmain .card { padding:16px; margin:0; }
+html body #root .clinic .pmain :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea) { padding:8px 11px; border:1px solid #d5dfea; border-radius:8px; font:400 .84rem inherit; background:#fff; }
+html body #root .clinic .pmain :is(input,select,textarea):focus { outline:2px solid #bfe7e3; border-color:#159B91; }
+html body #root .clinic .pmain label { font-size:.76rem; color:#64748b; }
+html body #root .clinic .pmain :is(button.primary,button.secondary) { width:auto; padding:8px 14px; font-size:.8rem; font-weight:600; border-radius:8px; transition:background .15s,border-color .15s,transform .15s; }
+html body #root .clinic .pmain button.secondary { background:#fff; border:1px solid #d5dfea; color:#142B45; }
+html body #root .clinic .pmain :is(button.primary,button.secondary):hover:not(:disabled) { transform:translateY(-1px); border-color:#159B91; }
+html body #root .clinic .pmain button:disabled { opacity:.5; cursor:not-allowed; }
+html body #root .clinic .pmain .link { color:#0f7a72; font-size:.8rem; } html body #root .clinic .pmain .link.danger { color:#b3342a; }
+html body #root .clinic .tablewrap { overflow-x:auto; background:#fff; }
+html body #root .clinic table { width:100%; border-collapse:collapse; font-size:.82rem; }
+html body #root .clinic th { text-align:left; padding:9px 12px; background:#F4F7FA; color:#64748b; font-size:.68rem; text-transform:uppercase; letter-spacing:.04em; }
+html body #root .clinic td { padding:10px 12px; border-bottom:1px solid #edf1f5; }
+html body #root .clinic tbody tr:hover { background:#f8fbfc; }
+html body #root .clinic .empty-state { margin:0; padding:36px 16px; text-align:center; color:#64748b; background:#fff; border:1px dashed #cdd9e5; border-radius:12px; }
+html body #root .clinic .pmain .error { margin:0; padding:9px 12px; border-radius:8px; background:#fdf0ee; border:1px solid #f3cbc5; color:#9d2f25; }
+html body #root .clinic .pmain .notice { padding:9px 12px; border-radius:8px; background:#edf8f3; border:1px solid #c5e8d8; color:#146647; }
+/* demandes de patients */
+html body #root .clinic .ref-row { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; border-left:3px solid #159B91; }
+/* examens et validation */
+html body #root .clinic .tabs-l { display:flex; flex-wrap:wrap; gap:2px; border-bottom:1px solid #e3eaf1; }
+html body #root .clinic .tabs-l button { background:transparent; border:0; border-bottom:2px solid transparent; border-radius:0; color:#64748b; font-size:.8rem; padding:7px 12px; }
+html body #root .clinic .tabs-l button.active { color:#142B45; border-bottom-color:#159B91; }
+html body #root .clinic .vsplit { gap:14px; }
+html body #root .clinic :is(.v-list,.v-detail) { min-width:0; }
+html body #root .clinic .v-detail img { max-width:100%; border-radius:8px; }
+/* comptes rendus, rendez-vous, signature */
+html body #root .clinic .report-frame { width:100%; min-height:70vh; border:1px solid #e3eaf1; border-radius:12px; background:#fff; }
+html body #root .clinic :is(.rdv-grid,.rdv-list,.rdv-chips) { gap:8px; }
+html body #root .clinic .rdv-chips button.on { background:#159B91; border-color:#159B91; color:#fff; }
+html body #root .clinic .pad { border:1px dashed #a9cfcc; border-radius:10px; background:#fff; max-width:100%; }
+@media (max-width:900px) { html body #root .clinic .vsplit { grid-template-columns:1fr; } }

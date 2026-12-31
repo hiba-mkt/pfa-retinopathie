@@ -170,6 +170,22 @@ export const SUGGESTED = [
   "Que signifie le résultat affiché ?",
 ];
 
+// Fiches complémentaires
+const EXTRA = [
+  { id: "lesions_types", title: "Quelles sont les lésions de la rétine ?", keys: ["lesion", "lesions", "microanevrisme", "hemorragie", "exsudat", "cadres", "couleurs des cadres"],
+    text: "• Microanévrisme (rose) : petite dilatation d'un vaisseau, souvent le premier signe.\n• Hémorragie (orange) : saignement dans la rétine.\n• Exsudat dur (jaune) : dépôt de graisses et de protéines.\n• Exsudat mou (vert) : zone de rétine mal irriguée.\n\nLes cadres sont des propositions du modèle : il peut manquer des lésions ou en signaler à tort.", next: ["stades", "suivi"] },
+  { id: "app_evolution", title: "Comment suivre mon évolution ?", keys: ["evolution", "graphique", "courbe", "comparer", "comparaison", "mon suivi"],
+    text: "Chaque image analysée dans « Analyse » est ajoutée à « Mon évolution ». Le graphique montre une courbe par œil et permet de comparer deux images du même œil. Choisissez l'œil avant d'analyser. La date affichée est celle de l'analyse.", next: ["app_avis", "suivi"] },
+  { id: "app_avis", title: "Comment obtenir l'avis du médecin ?", keys: ["avis du medecin", "validation", "valider", "envoyer au medecin", "en attente", "message du medecin"],
+    text: "Vos images analysées sont transmises au médecin. Dans « Avis du médecin », vous voyez si l'examen est en attente, validé ou corrigé, ainsi que son message. En cas de symptôme soudain, n'attendez pas cette réponse.", next: ["app_compte_rendu", "app_evolution"] },
+  { id: "app_compte_rendu", title: "Comment obtenir mon compte rendu ?", keys: ["compte rendu", "rapport", "telecharger", "imprimer", "pdf"],
+    text: "Après validation, ouvrez « Avis du médecin », puis « Voir le compte rendu ». Vous pouvez le télécharger, l'imprimer ou l'enregistrer en PDF.", next: ["app_avis"] },
+  { id: "bonne_image", title: "Quelle image faut-il envoyer ?", keys: ["quelle image", "bonne image", "photo floue", "qualite image", "format", "fond d oeil"],
+    text: "Une photographie de fond d'œil (rétinographie) nette, bien éclairée et centrée, au format JPG ou PNG. Une photo de l'œil prise avec un téléphone ordinaire ne convient pas.", next: ["app_evolution"] },
+];
+ENTRIES.push(...EXTRA.filter((e) => !ENTRIES.some((x) => x.id === e.id)));
+SUGGESTED.push("Quelles sont les lésions de la rétine ?", "Comment suivre mon évolution ?", "Comment obtenir l'avis du médecin ?");
+
 const prepared = ENTRIES.map((e) => ({ ...e, nkeys: e.keys.map(norm), ntitle: norm(e.title).split(" ").filter((w) => !STOP.has(w)) }));
 
 function scoreOf(q, tokens, e) {

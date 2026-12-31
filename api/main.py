@@ -8,6 +8,7 @@ import threading
 import cv2
 import numpy as np
 import torch
+from starlette.concurrency import run_in_threadpool
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -76,7 +77,12 @@ def health():
 async def predict_image(file: UploadFile = File(...)):
     if "binary" not in MODELS:
         raise HTTPException(503, "Aucun modèle binaire trouvé : entraînez d'abord un modèle (voir README).")
-    img = cv2.imdecode(np.frombuffer(await file.read(), np.uint8), cv2.IMREAD_COLOR)
+    # le calcul part dans un autre fil : le serveur continue de répondre aux autres pages
+    return await run_in_threadpool(_predict, await file.read())
+
+
+def _predict(data):
+    img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
     if img is None:
         raise HTTPException(400, "Fichier illisible : envoyez une image JPG ou PNG.")
     img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
@@ -140,3 +146,14 @@ def threshold_info():
 # Espace médecin (comptes, patients, examens, validation, commentaires, localisation)
 from api.clinic import router as clinic_router
 app.include_router(clinic_router)
+
+
+# ------------------------------------------------------------------ une seule identité par navigateur
+@app.middleware("http")
+async def one_role_per_browser(request, call_next):
+    response = await call_next(request)
+    sent = response.headers.get("set-cookie", "")
+    for mine, other in (("pfa_session", "pfa_patient"), ("pfa_patient", "pfa_session")):
+        if sent.startswith(mine + "=") and not sent.startswith(mine + '=""'):      # connexion, pas déconnexion
+            response.delete_cookie(other, path="/")
+    return response

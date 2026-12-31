@@ -65,13 +65,14 @@ def access_status(pid: int, doc=Depends(current_doctor)):
 
 @router.post("/patients/{pid}/access")
 def create_access(pid: int, doc=Depends(current_doctor)):
-    """Crée ou réinitialise l'accès. Le mot de passe provisoire n'est renvoyé qu'une fois."""
+    """Crée le premier accès ; un compte existant n'est jamais modifié par le médecin. Le mot de passe provisoire n'est renvoyé qu'une fois."""
     password, salt = secrets.token_urlsafe(8), secrets.token_bytes(16)
     with db() as c:
         p = c.execute("SELECT code FROM patients WHERE id = ?", (pid,)).fetchone()
         if p is None:
             raise HTTPException(404, "Patient introuvable.")
-        c.execute("DELETE FROM patient_accounts WHERE patient_id = ?", (pid,))      # ferme aussi ses sessions
+        if c.execute("SELECT 1 FROM patient_accounts WHERE patient_id = ?", (pid,)).fetchone():
+            raise HTTPException(409, "Ce patient a déjà un compte.")
         try:
             c.execute("INSERT INTO patient_accounts VALUES (?,?,?,?,1,?)", (pid, p["code"], salt, _hash(password, salt), now()))
         except sqlite3.IntegrityError:
@@ -79,16 +80,9 @@ def create_access(pid: int, doc=Depends(current_doctor)):
     return dict(username=p["code"], password=password)
 
 
-@router.delete("/patients/{pid}/access")
-def remove_access(pid: int, doc=Depends(current_doctor)):
-    with db() as c:
-        c.execute("DELETE FROM patient_accounts WHERE patient_id = ?", (pid,))
-    return dict(ok=True)
-
-
 # ------------------------------------------------------------------ côté patient
 class Login(BaseModel):
-    username: str = Field(max_length=40)
+    username: str = Field(max_length=254)
     password: str = Field(max_length=128)
 
 
@@ -99,18 +93,19 @@ class Change(BaseModel):
 
 class Register(BaseModel):
     name: str = Field(min_length=2, max_length=80)
-    username: str = Field(min_length=3, max_length=40, pattern=r"^[A-Za-z0-9_.-]+$")
+    username: str = Field(min_length=6, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     password: str = Field(min_length=8, max_length=128)
 
 
 @router.post("/portal/register")
 def register(body: Register, response: Response):
     """Nouvel utilisateur : crée toujours un NOUVEAU dossier (impossible de s'approprier un dossier existant)."""
+    body.username = body.username.lower()
     salt = secrets.token_bytes(16)
     with db() as c:
         c.execute("BEGIN IMMEDIATE")
         if c.execute("SELECT 1 FROM patients WHERE code = ? COLLATE NOCASE", (body.username,)).fetchone():
-            raise HTTPException(409, "Cet identifiant est déjà utilisé.")
+            raise HTTPException(409, "Cette adresse e-mail est déjà utilisée.")
         pid = c.execute("INSERT INTO patients(code, name, created_at) VALUES (?,?,?)", (body.username, body.name.strip(), now())).lastrowid
         c.execute("INSERT INTO patient_accounts VALUES (?,?,?,?,0,?)", (pid, body.username, salt, _hash(body.password, salt), now()))
         _open(response, c, pid)
@@ -207,8 +202,18 @@ def timeline(a=Depends(ready_patient)):
 
 @router.post("/portal/timeline")
 async def add_exam(file: UploadFile = File(...), eye: str = Form("Non précisé"), exam_date: str = Form(""), a=Depends(ready_patient)):
+    digest = hashlib.sha256(await file.read()).hexdigest()
+    await file.seek(0)
+    with db() as c:      # la même image, pour le même œil, n'est enregistrée qu'une fois
+        c.execute("CREATE TABLE IF NOT EXISTS uploads(exam_id INTEGER PRIMARY KEY REFERENCES exams(id) ON DELETE CASCADE, sha TEXT NOT NULL)")
+        old = c.execute("SELECT e.id FROM uploads u JOIN exams e ON e.id = u.exam_id WHERE e.patient_id = ? AND e.eye = ? AND u.sha = ?",
+                        (a["patient_id"], eye, digest)).fetchone()
+    if old:
+        return dict(id=old["id"], duplicate=True)
     exam = await create_exam(a["patient_id"], file, eye, exam_date, {"id": None})     # même analyse que côté médecin
-    return dict(id=exam["id"])
+    with db() as c:
+        c.execute("INSERT INTO uploads VALUES (?,?)", (exam["id"], digest))
+    return dict(id=exam["id"], duplicate=False)
 
 
 @router.get("/portal/timeline/{eid}/image")

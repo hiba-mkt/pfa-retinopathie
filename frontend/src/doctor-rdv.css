@@ -1,0 +1,24 @@
+.drdv { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding-bottom: 6rem; }
+.drdv .hero { display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-between; align-items: center; margin: 0; padding: 22px 24px; border-radius: 16px; color: #fff; background: linear-gradient(120deg, #1c1e54, #3b2fb0 60%, #8a4a7a); }
+.drdv .hero h2 { margin: 0; color: #fff; } .drdv .hero p { margin: 4px 0 12px; opacity: .85; }
+.drdv .hero ul { display: grid; grid-template-columns: repeat(2, minmax(120px, 1fr)); gap: 10px; list-style: none; margin: 0; padding: 0; }
+.drdv .hero li { padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,.14); font-size: .78rem; } .drdv .hero li b { display: block; font-size: 1.6rem; line-height: 1.2; }
+.drdv section { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+.drdv h3 { margin: 0 0 12px; }
+.drdv section ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.drdv section li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
+.drdv .av { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #eeedff; color: #3a2fd0; font-weight: 700; }
+.drdv li > div:not(.acts) { flex: 1; min-width: 160px; display: flex; flex-direction: column; } .drdv li > div span { font-size: .84rem; color: var(--muted); }
+.drdv .acts, .drdv .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .drdv .tools { margin-bottom: 12px; }
+html body .drdv input[type=search], html body .drdv .acts select, html body .drdv .tools select { width: auto; max-width: 100%; height: 38px; margin: 0; padding: 0 10px; border: 1px solid #cfd6e4; border-radius: 10px; background: #fff; font: inherit; }
+html body .drdv .hero button, html body .drdv .acts button { width: auto; margin: 0; padding: 8px 15px; border: 1px solid #c9c5ff; border-radius: 999px; background: #fff; color: #3a2fd0; font: 600 .84rem var(--sans); cursor: pointer; }
+html body .drdv .acts .main { background: #533afd; border-color: #533afd; color: #fff; } html body .drdv .acts .danger { border-color: #e6b8b0; color: #a23526; }
+.drdv button:disabled { opacity: .45; cursor: default; }
+.drdv em { font-style: normal; font-weight: 700; font-size: .78rem; padding: 4px 12px; border-radius: 999px; background: #e5f5ee; color: #1d6b4f; }
+.drdv .empty { margin: 0; padding: 18px; text-align: center; color: var(--muted); border: 1px dashed #c9c5ff; border-radius: 12px; }
+.drdv .drdv-status { margin: 0; min-height: 1.2em; } .drdv .bad-text { color: #a23526; }
+/* Bas de sidebar : nom sur sa ligne, liens en dessous */
+html body .who { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+html body .who > span b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+html body .who > span { max-width: 100%; }
+html body .who :is(a, button) { width: 100%; margin: 0; padding: 7px 12px; text-align: center; text-decoration: none; border: 1px solid rgba(255,255,255,.3); border-radius: 10px; background: transparent; color: #fff; cursor: pointer; }

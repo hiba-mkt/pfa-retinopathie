@@ -1,0 +1,32 @@
+/* Espace patient, onglet « Avis du médecin » */
+html body .portal .p-last { border-left: 6px solid var(--c); padding: 22px 24px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+html body .portal .p-last h3 { font-size: 1.45rem; }
+.portal .meter { list-style: none; margin: 4px 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.portal .meter li { border-top: 6px solid var(--g); border-radius: 3px; padding-top: 5px; font-size: .72rem; text-align: center; opacity: .35; }
+.portal .meter li.on { opacity: 1; font-weight: 700; }
+html body .portal .p-cards { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 18px; }
+html body .portal .p-cards article { display: flex; flex-direction: column; }
+html body .portal .p-cards article.selected { outline: 2px solid var(--accent); }
+.portal .thumb { position: relative; background: #000; }
+html body .portal .thumb img { height: 200px; }
+.portal .grade-badge { position: absolute; top: 10px; left: 10px; color: #fff; font-size: .75rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+html body .portal .p-cards .body { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; }
+.portal .body .res { font-weight: 600; }
+.portal .body button { margin-top: auto; }
+.portal .count { font-size: .8rem; background: #eeedff; color: var(--accent); border-radius: 999px; padding: 2px 9px; margin-left: 4px; }
+.portal .steps { list-style: none; counter-reset: s; margin: 10px 0 14px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.portal .steps li { counter-increment: s; display: flex; align-items: center; gap: 10px; font-size: .86rem; }
+.portal .steps li::before { content: counter(s); flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #eeedff; color: var(--accent); font-weight: 700; }
+.portal .wait-title { margin: 14px 0 6px; font-size: .9rem; }
+
+.portal .doctor-pick { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 8px; }
+.portal .doctor-pick label { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 4px; }
+
+/* Choix du médecin */
+html body .portal .doctor-pick { padding: 16px; background: #f7f8fc; border: 1px solid var(--line); border-radius: 12px; align-items: flex-end; gap: 12px; }
+html body .portal .doctor-pick label { max-width: 420px; margin: 0; gap: 6px; font-size: .82rem; font-weight: 600; color: var(--muted); }
+html body .portal .doctor-pick select { height: 44px; width: 100%; padding: 0 12px; border: 1px solid #cfd6e4; border-radius: 10px; background: #fff; font: inherit; color: var(--ink); }
+html body .portal .doctor-pick button { height: 44px; margin: 0; align-self: flex-end; }
+/* Étapes sans barres grises ; message d'attente affiché une seule fois */
+html body .portal .steps li { border-top: 0; padding-top: 0; }
+html body .portal .card:has(.steps) + .notice { display: none; }

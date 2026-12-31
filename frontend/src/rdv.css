@@ -1,0 +1,52 @@
+/* Champs : libellé au-dessus, même hauteur */
+.rdv-add { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; padding: 16px; background: #f7f8fc; border: 1px solid var(--line); border-radius: 12px; }
+html body .rdv-add label, html body .card:has(> h3 + label > select) > label { display: flex; flex-direction: column; gap: 6px; margin: 0; font-size: .82rem; font-weight: 600; color: var(--muted); }
+html body .rdv-add label { flex: 1; min-width: 180px; max-width: 260px; }
+html body .card:has(> h3 + label > select) > label { max-width: 420px; }
+html body .rdv-add input, html body .card:has(> h3 + label > select) > label select, html body .card:has(> .rdv-chips) > label input {
+  height: 44px; width: 100%; padding: 0 12px; border: 1px solid #cfd6e4; border-radius: 10px; background: #fff; font: inherit; color: var(--ink); }
+html body .rdv-add button { height: 44px; margin: 0; align-self: flex-end; }
+
+/* Créneaux */
+.rdv-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+html body .rdv-chips button { width: auto; padding: 9px 15px; border: 1px solid #c9c5ff; border-radius: 10px; background: #fff; color: #3a2fd0; font: 600 .86rem var(--sans); cursor: pointer; }
+html body .rdv-chips button:hover:not(:disabled) { background: #f1f0ff; }
+html body .rdv-chips button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+html body .rdv-chips button:disabled { opacity: 1; background: #fdf3df; border-color: #ecd29b; color: #7d540a; cursor: default; }
+
+/* Liste des rendez-vous */
+.card:has(.rdv-list) > h3 ~ h3, .card:has(.rdv-add) > h3 ~ h3 { margin-top: 10px; padding-top: 16px; border-top: 1px solid var(--line); }
+.rdv-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.rdv-list li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 14px 16px; background: #fff; border: 1px solid var(--line); border-left: 5px solid #c5ccd8; border-radius: 12px; }
+.rdv-list li:has(.pending) { border-left-color: #d9962b; }
+.rdv-list li:has(.accepted) { border-left-color: #2b8a68; }
+.rdv-list li:has(.refused) { border-left-color: #b23b2a; }
+.rdv-list li > div { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 3px; }
+.rdv-list li > div b { font-size: 1.02rem; }
+.rdv-list li > div span { font-size: .88rem; color: var(--muted); }
+.rdv-state { font-weight: 700; font-size: .78rem; padding: 4px 12px; border-radius: 999px; background: #eef0f4; color: #56627a; }
+.rdv-state.pending { background: #fdf3df; color: #8a5c0a; }
+.rdv-state.accepted { background: #e5f5ee; color: #1d6b4f; }
+.rdv-state.refused { background: #fbe9e6; color: #a23526; }
+html body .rdv-list button { margin: 0; width: auto; padding: 7px 15px; }
+
+/* En-tête de l'espace médecin */
+.rdv-hero { display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-between; align-items: center; margin-bottom: 14px; padding: 22px 24px; border-radius: 16px; color: #fff; background: linear-gradient(120deg, #1c1e54, #3b2fb0 60%, #8a4a7a); }
+.rdv-hero h2 { margin: 0; color: #fff; } .rdv-hero p { margin: 4px 0 0; opacity: .85; }
+.rdv-hero ul { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.rdv-hero li { min-width: 120px; padding: 10px 16px; border-radius: 12px; background: rgba(255,255,255,.14); font-size: .78rem; }
+.rdv-hero li b { display: block; font-size: 1.7rem; line-height: 1.2; }
+.rdv-hero + .card { margin-bottom: 14px; }
+.rdv-chips > span { align-self: center; margin-right: 4px; }
+.rdv-day { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; } .rdv-day > b { min-width: 170px; text-transform: capitalize; }
+.rdv-empty { margin: 0; padding: 22px; text-align: center; color: var(--muted); border: 1px dashed #c9c5ff; border-radius: 12px; }
+
+/* Horaires et calendrier */
+.rdv-hero ~ .card { margin-bottom: 14px; }
+html body .rdv-add select { height: 44px; width: 100%; padding: 0 12px; border: 1px solid #cfd6e4; border-radius: 10px; background: #fff; font: inherit; }
+.rdv-cal { max-width: 420px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.rdv-cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; text-transform: capitalize; }
+.rdv-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; } .rdv-grid small { color: var(--muted); }
+html body .rdv-cal button { width: auto; min-width: 34px; height: 36px; margin: 0; padding: 0; border: 0; border-radius: 9px; background: #eeedff; color: #3a2fd0; font: 700 .86rem var(--sans); cursor: pointer; }
+html body .rdv-cal button.on { background: var(--accent); color: #fff; }
+html body .rdv-cal button:disabled { background: none; color: #b6bccb; font-weight: 400; cursor: default; }

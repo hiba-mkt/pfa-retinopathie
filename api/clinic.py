@@ -17,6 +17,7 @@ from typing import Optional
 
 import cv2
 import numpy as np
+from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -64,6 +65,11 @@ def db():
 
 with db() as _c:
     _c.executescript(SCHEMA)
+    if "status" not in [r["name"] for r in _c.execute("PRAGMA table_info(doctors)")]:
+        for col in ("role TEXT NOT NULL DEFAULT 'doctor'", "status TEXT NOT NULL DEFAULT 'pending'", "pro_number TEXT",
+                    "proof TEXT", "decided_by INTEGER", "decided_at TEXT"):
+            _c.execute(f"ALTER TABLE doctors ADD COLUMN {col}")
+        _c.execute("UPDATE doctors SET status='approved', role=CASE is_admin WHEN 1 THEN 'admin' ELSE 'doctor' END")
 
 
 def now():
@@ -76,15 +82,15 @@ def _hash(password, salt):
 
 
 def _public(row):
-    return dict(id=row["id"], username=row["username"], name=row["name"], is_admin=bool(row["is_admin"]))
+    return dict(id=row["id"], username=row["username"], name=row["name"], is_admin=row["role"] == "admin", role=row["role"])
 
 
-def _doctor_from(request: Request):
+def _session_user(request: Request):
     token = request.cookies.get(COOKIE)
     if not token:
         raise HTTPException(401, "Connexion requise.")
     with db() as c:
-        row = c.execute("SELECT d.* FROM sessions s JOIN doctors d ON d.id = s.doctor_id WHERE s.token_hash = ? AND s.expires_at > ?",
+        row = c.execute("SELECT d.* FROM sessions s JOIN doctors d ON d.id = s.doctor_id WHERE s.token_hash = ? AND s.expires_at > ? AND d.status = 'approved'",
                         (hashlib.sha256(token.encode()).hexdigest(), time.time())).fetchone()
     if row is None:
         raise HTTPException(401, "Session expirée : reconnectez-vous.")
@@ -92,7 +98,28 @@ def _doctor_from(request: Request):
 
 
 def current_doctor(request: Request):
-    return _doctor_from(request)
+    u = _session_user(request)
+    if u["role"] != "doctor":
+        raise HTTPException(403, "Accès réservé aux médecins autorisés.")
+    if not u["verified_at"]:
+        raise HTTPException(403, "Compte non vérifié.")
+    from api.access import enforce
+    enforce(request, u)
+    return u
+
+
+def current_ophthalmologist(request: Request):
+    u = current_doctor(request)
+    if u["verified_specialty"] != "Ophtalmologie":
+        raise HTTPException(403, "La validation des examens est réservée aux ophtalmologues vérifiés.")
+    return u
+
+
+def current_admin(request: Request):
+    u = _session_user(request)
+    if u["role"] != "admin":
+        raise HTTPException(403, "Accès réservé à l'administrateur.")
+    return u
 
 
 def _open_session(response: Response, doctor_id: int):
@@ -103,77 +130,8 @@ def _open_session(response: Response, doctor_id: int):
     response.set_cookie(COOKIE, token, max_age=SESSION_HOURS * 3600, httponly=True, samesite="lax", path="/")
 
 
-class SetupIn(BaseModel):
-    username: str = Field(min_length=3, max_length=40, pattern=r"^[A-Za-z0-9_.-]+$")
-    name: str = Field(min_length=2, max_length=80)
-    password: str = Field(min_length=8, max_length=128)
-
-
-class LoginIn(BaseModel):
-    username: str = Field(max_length=40)
-    password: str = Field(max_length=128)
-
-
 FAILS = {}      # identifiant -> (échecs consécutifs, verrouillé jusqu'à)
 
-
-def _create_doctor(c, body: SetupIn, admin: bool):
-    salt = secrets.token_bytes(16)
-    try:
-        cur = c.execute("INSERT INTO doctors(username, name, salt, pw_hash, is_admin, created_at) VALUES (?,?,?,?,?,?)",
-                        (body.username, body.name, salt, _hash(body.password, salt), int(admin), now()))
-    except sqlite3.IntegrityError:
-        raise HTTPException(409, "Cet identifiant existe déjà.")
-    return c.execute("SELECT * FROM doctors WHERE id = ?", (cur.lastrowid,)).fetchone()
-
-
-@router.get("/auth/status")
-def auth_status(request: Request):
-    with db() as c:
-        n = c.execute("SELECT COUNT(*) FROM doctors").fetchone()[0]
-    try:
-        user = _public(_doctor_from(request))
-    except HTTPException:
-        user = None
-    return dict(has_doctors=n > 0, user=user)
-
-
-@router.post("/auth/setup")
-def auth_setup(body: SetupIn, response: Response):
-    """Création du premier compte (administrateur). Refusée dès qu'un compte existe."""
-    with db() as c:
-        if c.execute("SELECT COUNT(*) FROM doctors").fetchone()[0] > 0:
-            raise HTTPException(403, "Un compte existe déjà : connectez-vous.")
-        row = _create_doctor(c, body, True)
-    _open_session(response, row["id"])
-    return _public(row)
-
-
-@router.post("/auth/login")
-def auth_login(body: LoginIn, response: Response):
-    key = body.username.lower()
-    count, until = FAILS.get(key, (0, 0))
-    if until > time.time():
-        raise HTTPException(429, "Trop de tentatives : réessayez dans une minute.")
-    with db() as c:
-        row = c.execute("SELECT * FROM doctors WHERE username = ?", (body.username,)).fetchone()
-    if row is None or not hmac.compare_digest(_hash(body.password, row["salt"]), row["pw_hash"]):
-        count += 1
-        FAILS[key] = (count, time.time() + 60 if count >= 5 else 0)
-        raise HTTPException(401, "Identifiant ou mot de passe incorrect.")
-    FAILS.pop(key, None)
-    _open_session(response, row["id"])
-    return _public(row)
-
-
-@router.post("/auth/logout")
-def auth_logout(request: Request, response: Response):
-    token = request.cookies.get(COOKIE)
-    if token:
-        with db() as c:
-            c.execute("DELETE FROM sessions WHERE token_hash = ?", (hashlib.sha256(token.encode()).hexdigest(),))
-    response.delete_cookie(COOKIE, path="/")
-    return dict(ok=True)
 
 
 # ----------------------------------------------------------------------------- patients
@@ -196,9 +154,15 @@ def list_patients(doc=Depends(current_doctor)):
     with db() as c:
         rows = c.execute("""SELECT p.*, COUNT(e.id) AS exams_count, COALESCE(SUM(e.status = 'pending'), 0) AS pending
                             FROM patients p LEFT JOIN exams e ON e.patient_id = p.id GROUP BY p.id ORDER BY p.code""").fetchall()
+        from api.access import level
+        names = dict(c.execute("SELECT id, name FROM doctors").fetchall())
         out = []
         for r in rows:
             d = dict(r)
+            d["access"], d["referent"] = level(c, doc["id"], r["id"]), names.get(r["referent_id"])
+            if not d["access"]:
+                out.append({k: d[k] for k in ("id", "code", "name", "referent", "access")})
+                continue
             last = c.execute("SELECT * FROM exams WHERE patient_id = ? ORDER BY exam_date DESC, id DESC LIMIT 1", (r["id"],)).fetchone()
             d["last"] = _exam_brief(last) if last else None
             out.append(d)
@@ -227,7 +191,7 @@ def get_patient(pid: int, doc=Depends(current_doctor)):
 
 
 @router.delete("/patients/{pid}")
-def delete_patient(pid: int, doc=Depends(current_doctor)):
+def delete_patient(pid: int, admin=Depends(current_admin)):
     with db() as c:
         ids = [r["id"] for r in c.execute("SELECT id FROM exams WHERE patient_id = ?", (pid,)).fetchall()]
         if c.execute("DELETE FROM patients WHERE id = ?", (pid,)).rowcount == 0:
@@ -286,7 +250,7 @@ def compute_lesions(img_rgb):
 @router.post("/lesions")
 async def lesions_public(file: UploadFile = File(...)):
     """Analyse rapide (sans stockage) : zones d'attention et candidats pour la page de démonstration."""
-    return compute_lesions(_decode(await file.read()))
+    return await run_in_threadpool(compute_lesions, _decode(await file.read()))
 
 
 def _exam_full(c, eid: int):
@@ -325,7 +289,7 @@ async def create_exam(pid: int, file: UploadFile = File(...), eye: str = Form("N
     idx = int(np.argmax(probs)) if probs else None
     detected = bool(result["dr_detected"])
     discordant = probs is not None and ((detected and idx == 0) or (not detected and idx > 0))
-    info = compute_lesions(img)
+    info = await run_in_threadpool(compute_lesions, img)
     ai = {k: result[k] for k in ("dr_detected", "probability", "threshold", "stage", "quality", "agreement")}
     with db() as c:
         cur = c.execute("INSERT INTO exams(patient_id, eye, exam_date, created_at, created_by, ai_detected, ai_probability, ai_grade, "
@@ -358,7 +322,10 @@ def list_exams(doc=Depends(current_doctor)):
     with db() as c:
         rows = c.execute("SELECT e.*, p.code AS p_code, p.name AS p_name FROM exams e JOIN patients p ON p.id = e.patient_id "
                          "ORDER BY e.exam_date DESC, e.id DESC").fetchall()
-    return [dict(_exam_brief(r), code=r["p_code"], name=r["p_name"]) for r in rows]
+    from api.access import level
+    with db() as c:
+        allowed = {i for i in {r["patient_id"] for r in rows} if level(c, doc["id"], i)}
+    return [dict(_exam_brief(r), code=r["p_code"], name=r["p_name"], created_at=r["created_at"], from_patient=r["created_by"] is None) for r in rows if r["patient_id"] in allowed]
 
 
 @router.get("/exams/{eid}")
@@ -399,7 +366,7 @@ class CommentIn(BaseModel):
 
 
 @router.post("/exams/{eid}/review")
-def review_exam(eid: int, body: ReviewIn, doc=Depends(current_doctor)):
+def review_exam(eid: int, body: ReviewIn, doc=Depends(current_ophthalmologist)):
     with db() as c:
         e = c.execute("SELECT * FROM exams WHERE id = ?", (eid,)).fetchone()
         if e is None:
@@ -435,3 +402,33 @@ def add_comment(eid: int, body: CommentIn, doc=Depends(current_doctor)):
 # Espace patient (importé en dernier : il réutilise les fonctions ci-dessus)
 from api.portal import router as portal_router   # noqa: E402
 router.routes.extend(portal_router.routes)
+
+
+# Lésions typées (U-Net) ajoutées au résultat existant, seulement si le modèle est installé
+from api.unet_lesions import detect as _detect_lesions   # noqa: E402
+
+_compute_base = compute_lesions
+
+
+def compute_lesions(img_rgb):                              # noqa: F811
+    info = _compute_base(img_rgb)
+    typed = _detect_lesions(img_rgb)
+    if typed is not None:
+        info["typed"] = typed
+    return info
+
+from api.assistant import router as assistant_router   # noqa: E402
+router.routes.extend(r for r in assistant_router.routes)
+
+from api.dossier import router as dossier_router   # noqa: E402
+router.routes.extend(r for r in dossier_router.routes)
+
+
+from api import accounts, access  # noqa: E402,F401  (ajoute les routes de comptes au routeur)
+
+from api import rdv  # noqa: E402,F401  (routes des rendez-vous)
+
+from api import signature  # noqa: E402,F401  (signature et cachet)
+from api import referral  # noqa: E402,F401  (choix du médecin référent)
+from api import profile  # noqa: E402,F401  (Mon profil)
+from api import waitlist  # noqa: E402,F401  (liste d'attente des rendez-vous)
