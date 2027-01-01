@@ -93,4 +93,4 @@ Le médecin suit ses patients depuis son tableau de bord. Il examine les images,
 ### Administration
 ![Espace administrateur](docs/screenshots/admin.png)
 
-L'administrateur contrôle les accès à la plateforme, notamment la validation des comptes médecins.
+L'administrateur contrôle les accès à la plateforme, notamment la validation des comptes médecins. Il supervise aussi les patients, les médecins, les examens et le journal d'activité.
