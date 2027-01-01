@@ -78,11 +78,19 @@ Selvaraju et al. 2017 (Grad-CAM) ; Zeiler & Fergus 2014 (occlusion) ; Graham 201
 ### Connexion
 ![Page de connexion](docs/screenshots/connexion.png)
 
+La page de connexion donne accès à l'application. Des onglets séparent l'espace patient, l'espace médecin et l'administration.
+
 ### Espace patient
 ![Espace patient](docs/screenshots/patient.png)
+
+Le patient importe une image de fond d'œil et lance son analyse par l'IA. Il peut aussi demander l'avis de son médecin, suivre son évolution et gérer ses rendez-vous. Le résultat automatique ne constitue pas un diagnostic.
 
 ### Espace médecin
 ![Espace médecin](docs/screenshots/medecin.png)
 
+Le médecin suit ses patients depuis son tableau de bord. Il examine les images, valide ou corrige les résultats de l'IA et rédige les comptes rendus.
+
 ### Administration
 ![Espace administrateur](docs/screenshots/admin.png)
+
+L'administrateur contrôle les accès à la plateforme, notamment la validation des comptes médecins.
