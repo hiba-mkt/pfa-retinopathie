@@ -72,3 +72,17 @@ Choisir les modèles servis : variables `PFA_BINARY_RUN` et `PFA_MULTICLASS_RUN`
 ## Références à citer
 APTOS 2019 (Kaggle) ; He et al. 2016 (ResNet) ; Tan & Le 2019 (EfficientNet) ; Huang et al. 2017 (DenseNet) ;
 Selvaraju et al. 2017 (Grad-CAM) ; Zeiler & Fergus 2014 (occlusion) ; Graham 2015 (prétraitement Kaggle DR) ; PyTorch, torchvision, FastAPI, React.
+
+## Captures d'écran
+
+### Connexion
+![Page de connexion](docs/screenshots/connexion.png)
+
+### Espace patient
+![Espace patient](docs/screenshots/patient.png)
+
+### Espace médecin
+![Espace médecin](docs/screenshots/medecin.png)
+
+### Administration
+![Espace administrateur](docs/screenshots/admin.png)
