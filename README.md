@@ -78,19 +78,19 @@ Selvaraju et al. 2017 (Grad-CAM) ; Zeiler & Fergus 2014 (occlusion) ; Graham 201
 ### Connexion
 ![Page de connexion](docs/screenshots/connexion.png)
 
-La page de connexion donne accès à l'application. Des onglets séparent l'espace patient, l'espace médecin et l'administration.
+La page de connexion est le point d'entrée de l'application. La barre supérieure permet de choisir entre l'espace patient, l'espace médecin et l'administration. Le panneau de gauche résume le parcours du patient en trois étapes : importer une image de fond d'œil, la faire analyser par l'IA, puis faire valider le résultat par un médecin. Le panneau de droite permet de se connecter ou de créer un compte. Un menu permet aussi de changer la langue de l'interface (français, anglais ou arabe), dont la traduction est encore partielle.
 
 ### Espace patient
 ![Espace patient](docs/screenshots/patient.png)
 
-Le patient importe une image de fond d'œil et lance son analyse par l'IA. Il peut aussi demander l'avis de son médecin, suivre son évolution et gérer ses rendez-vous. Le résultat automatique ne constitue pas un diagnostic.
+L'espace patient regroupe les fonctionnalités de suivi dans un menu unique : analyse, avis du médecin, évolution, dossier, rendez-vous et profil. Sur la page d'analyse, le patient indique l'œil concerné et dépose une ou plusieurs images de fond d'œil au format JPG ou PNG. Après l'analyse, la zone « Où le modèle regarde » aide à visualiser les régions de l'image qui ont influencé la prédiction. Un message rappelle que ce résultat, non vérifié par un médecin, ne constitue pas un diagnostic. Un assistant reste accessible pour répondre aux questions.
 
 ### Espace médecin
 ![Espace médecin](docs/screenshots/medecin.png)
 
-Le médecin suit ses patients depuis son tableau de bord. Il examine les images, valide ou corrige les résultats de l'IA et rédige les comptes rendus.
+Le tableau de bord offre au médecin une vue d'ensemble de son activité : patients suivis, examens réalisés, examens en attente de validation et cas sévères à vérifier. La file de validation prioritaire présente, pour chaque examen, le patient, la date, l'œil et le degré de rétinopathie proposé par l'IA. Un graphique montre la répartition des examens par degré. Le menu latéral donne accès aux demandes de patients, aux dossiers médicaux, aux comptes rendus, aux rendez-vous et à la signature. La décision finale revient toujours au médecin.
 
 ### Administration
 ![Espace administrateur](docs/screenshots/admin.png)
 
-L'administrateur contrôle les accès à la plateforme, notamment la validation des comptes médecins. Il supervise aussi les patients, les médecins, les examens et le journal d'activité. Il supervise aussi les patients, les médecins, les examens et le journal d'activité.
+L'espace d'administration permet de superviser la plateforme. Des indicateurs affichent le nombre de patients, de médecins, d'examens et de validations en attente. Un tableau avec recherche liste les examens avec le médecin référent, le résultat de l'IA, la conclusion médicale et le statut. L'administrateur peut aussi consulter les patients, les médecins et le journal d'activité, et gérer les comptes des médecins depuis un onglet dédié.
